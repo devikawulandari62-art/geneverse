@@ -613,27 +613,20 @@ function doDiSim() {
     <p><i>Catatan ilmiah:</i> Rasio 9:3:3:1 berlaku pada dominansi penuh dan asortasi bebas.</p>`;
 }
 
-/* ================= MISSIONS: GAME INTERAKTIF ================= */
+/* ================= MISSIONS: GAME INTERAKTIF (3 LEVEL) ================= */
 
-/* State game */
 const GAME = {
   mission: 'mission1',
   level: 'easy',
   mother: '',
   trials: 0,
   offspring: [],
-  solved: false
+  solved: false,
+  bestScore: 0
 };
 
-function renderMission1() {
-  GAME.mission = 'mission1';
-  renderMissionGame();
-}
-
-function renderMission2() {
-  GAME.mission = 'mission2';
-  renderMissionGame();
-}
+function renderMission1() { GAME.mission = 'mission1'; renderMissionGame(); }
+function renderMission2() { GAME.mission = 'mission2'; renderMissionGame(); }
 
 function renderMissionGame() {
   const cfg = window.MISSION_DATA[GAME.mission];
@@ -642,58 +635,79 @@ function renderMissionGame() {
   const c = document.getElementById(containerId);
   if (!c) return;
 
-  // Cek apakah sudah selesai sebelumnya
   if (STATE.progress[GAME.mission] !== undefined && !GAME.solved) {
     c.innerHTML = `
-      <div class="quiz-result">
-        <h2>✅ ${cfg.title} — Selesai</h2>
+      <div class="mg-finish-card">
+        <div class="mg-finish-icon">🏆</div>
+        <h2>${cfg.title} — Selesai!</h2>
         <div class="score-big">${STATE.progress[GAME.mission]}</div>
-        <p>Skor misi kamu tersimpan di Google Sheets.</p>
-        <button class="btn btn-primary" onclick="resetMissionGame()">🔄 Main Lagi</button>
+        <p>Skor misi kamu sudah tersimpan di Google Sheets.</p>
+        <div class="mg-finish-actions">
+          <button class="btn btn-primary" onclick="resetMissionGame(true)">🔄 Main Lagi</button>
+          <button class="btn btn-outline" onclick="goToPage('dashboard')">← Dashboard</button>
+        </div>
       </div>`;
     return;
   }
 
+  const isFixed = !!lvl.fixedMother;
   const motherOptions = lvl.allowedMother.map(g =>
     `<option value="${g}" ${GAME.mother === g ? 'selected' : ''}>${g}</option>`
   ).join('');
 
   c.innerHTML = `
     <div class="mg-wrap">
+      <!-- Header -->
       <div class="mg-header">
-        <h3>${cfg.title}</h3>
+        <div class="mg-title-row">
+          <h3>${cfg.title}</h3>
+          <span class="mg-trial-badge">🔬 Percobaan: ${GAME.trials}</span>
+        </div>
         <p>${cfg.subtitle}</p>
       </div>
 
       <!-- Level Selector -->
       <div class="mg-levels">
-        <button class="mg-lvl-btn ${GAME.level === 'easy' ? 'active' : ''}"
-          onclick="setMissionLevel('easy')">🟢 Mudah</button>
-        <button class="mg-lvl-btn ${GAME.level === 'hard' ? 'active' : ''}"
-          onclick="setMissionLevel('hard')">🔴 Sulit</button>
+        ${['easy','sedang','sulit'].map(k => `
+          <button class="mg-lvl-btn ${GAME.level === k ? 'active' : ''}" onclick="setMissionLevel('${k}')">
+            ${cfg.levels[k].label}
+          </button>`).join('')}
       </div>
       <p class="mg-desc">${lvl.desc}</p>
 
+      <!-- Target -->
+      <div class="mg-target-bar">
+        <div class="mg-target-label">🎯 Target Keturunan:</div>
+        <div class="mg-target-chips">
+          ${Object.entries(lvl.target).map(([k,v]) =>
+            `<span class="mg-target-chip">${k}: <b>${v}</b></span>`).join('')}
+        </div>
+      </div>
+
+      <!-- Layout Utama -->
       <div class="mg-layout">
-        <!-- Panel Kiri: Pilihan Alel Ibu + Karakter -->
+        <!-- Panel Kiri: Genetika -->
         <div class="mg-left-panel">
           <div class="mg-allele-box">
-            <div class="mg-box-title">Pilih Alel Ibu</div>
-            <div class="form-group">
-              <label>Genotipe Ibu</label>
-              <select id="mgMotherSelect" class="form-control" onchange="GAME.mother=this.value; renderMissionGame();">
-                <option value="">-- Pilih --</option>
-                ${motherOptions}
-              </select>
-            </div>
+            <div class="mg-box-title">🧬 Pilih Alel Ibu</div>
+            ${isFixed ? `
+              <div class="mg-fixed-note">Level Mudah: genotipe Ibu sudah ditentukan → <b>${lvl.fixedMother}</b></div>`
+            : `
+              <div class="form-group">
+                <label>Genotipe Ibu</label>
+                <select id="mgMotherSelect" class="form-control" onchange="GAME.mother=this.value; renderMissionGame();">
+                  <option value="">-- Pilih Genotipe --</option>
+                  ${motherOptions}
+                </select>
+              </div>`}
             ${cfg.type === 'mono' ? `
               <div class="mg-allele-hint">Alel:
-                <span class="allele-chip dom">F = Furry</span>
-                <span class="allele-chip rec">f = Smooth</span>
+                <span class="allele-chip dom">F = Furry (dominan)</span>
+                <span class="allele-chip rec">f = Smooth (resesif)</span>
               </div>` : `
               <div class="mg-allele-hint">
                 <span class="allele-chip dom">F = Furry</span>
-                <span class="allele-chip rec">f = Smooth</span><br>
+                <span class="allele-chip rec">f = Smooth</span>
                 <span class="allele-chip dom">H = Horns</span>
                 <span class="allele-chip rec">h = No Horns</span>
               </div>`}
@@ -704,15 +718,18 @@ function renderMissionGame() {
               <div class="mg-char-label">👨 Ayah</div>
               <div class="mg-monster">${renderMonsterSvg(lvl.fatherGenotype)}</div>
               <div class="mg-geno">${lvl.fatherGenotype}</div>
+              <div class="mg-trait-badge">${describeGenotype(lvl.fatherGenotype, cfg.type)}</div>
             </div>
             <div class="mg-char-card mother">
               <div class="mg-char-label">👩 Ibu</div>
-              <div class="mg-monster">${GAME.mother ? renderMonsterSvg(GAME.mother) : '<div class="mg-monster-unknown">?</div>'}</div>
-              <div class="mg-geno">${GAME.mother || '?'}</div>
+              <div class="mg-monster">${(GAME.mother || lvl.fixedMother) ? renderMonsterSvg(GAME.mother || lvl.fixedMother) : '<div class="mg-monster-unknown">?</div>'}</div>
+              <div class="mg-geno">${GAME.mother || (isFixed ? lvl.fixedMother : '?')}</div>
+              <div class="mg-trait-badge">${(GAME.mother || lvl.fixedMother) ? describeGenotype(GAME.mother || lvl.fixedMother, cfg.type) : 'Belum dipilih'}</div>
             </div>
           </div>
 
           <button class="btn mg-run-btn" onclick="runMissionTrial()">▶ RUN TRIAL</button>
+          <button class="btn btn-outline mg-reset-btn" onclick="resetMissionGame(false)">🔄 Reset Game</button>
         </div>
 
         <!-- Panel Kanan: Offspring -->
@@ -723,22 +740,23 @@ function renderMissionGame() {
         </div>
       </div>
 
-      <!-- Panel Bawah: Punnett Square -->
+      <!-- Punnett -->
       <div class="mg-punnett-panel">
         <div class="mg-box-title">📐 Punnett Square</div>
         <div id="mgPunnett" class="mg-punnett-wrap"></div>
       </div>
 
-      <!-- Feedback -->
+      <!-- Feedback & Penjelasan -->
       <div id="mgFeedback" class="mg-feedback"></div>
 
       <div class="mg-footer-buttons">
         <button class="btn btn-outline" onclick="showMissionHint()">💡 Petunjuk</button>
-        <button class="btn btn-outline" onclick="resetMissionGame()">🔄 Ulangi</button>
       </div>
     </div>`;
 
-  // Render offspring kosong / hasil lama
+  // Auto-apply fixedMother pada level mudah
+  if (isFixed) { GAME.mother = lvl.fixedMother; }
+
   renderOffspringPlaceholder(cfg);
   renderEmptyPunnett(cfg, lvl);
 }
@@ -753,19 +771,31 @@ function setMissionLevel(lvl) {
   renderMissionGame();
 }
 
-function resetMissionGame() {
+function resetMissionGame(isFinish) {
+  if (!isFinish && GAME.trials > 0) {
+    if (!confirm('Yakin ingin mereset game? Semua percobaan akan dihapus.')) return;
+  }
   GAME.mother = '';
   GAME.trials = 0;
   GAME.offspring = [];
   GAME.solved = false;
   renderMissionGame();
+  showToast('Game direset. Silakan coba lagi!', 'info');
 }
 
-/* ================= TAMPILAN MONSTER SVG ================= */
+/* ================= DESKRIPSI FENOTIPE ================= */
+function describeGenotype(gen, type) {
+  if (!gen) return '-';
+  const furry = gen.includes('F');
+  if (type === 'mono') return furry ? 'Furry' : 'Smooth';
+  const horns = gen.includes('H');
+  return `${furry ? 'Furry' : 'Smooth'} + ${horns ? 'Horns' : 'No Horns'}`;
+}
+
+/* ================= SVG MONSTER ================= */
 function renderMonsterSvg(genotype) {
   const furry = genotype ? genotype.includes('F') : false;
   const horns = genotype ? genotype.includes('H') : false;
-  // Warna bulu
   const furColor = furry ? '#F97316' : '#60A5FA';
   const bodyColor = furry ? '#FB923C' : '#93C5FD';
   const spikeColor = horns ? '#FACC15' : 'transparent';
@@ -781,8 +811,7 @@ function renderMonsterSvg(genotype) {
   ` : '';
   return `
     <svg viewBox="0 0 120 110" class="monster-svg">
-      ${furSpikes}
-      ${hornSvg}
+      ${furSpikes}${hornSvg}
       <ellipse cx="60" cy="70" rx="34" ry="28" fill="${bodyColor}" stroke="${furColor}" stroke-width="3"/>
       <circle cx="60" cy="42" r="24" fill="${bodyColor}" stroke="${furColor}" stroke-width="3"/>
       <circle cx="52" cy="40" r="4" fill="#1F2937"/>
@@ -794,7 +823,7 @@ function renderMonsterSvg(genotype) {
     </svg>`;
 }
 
-/* ================= PLACEHOLDER & EMPTY PUNNETT ================= */
+/* ================= PLACEHOLDER ================= */
 function renderOffspringPlaceholder(cfg) {
   const grid = document.getElementById('mgOffspringGrid');
   const stats = document.getElementById('mgOffspringStats');
@@ -811,38 +840,28 @@ function renderOffspringPlaceholder(cfg) {
 function renderEmptyPunnett(cfg, lvl) {
   const wrap = document.getElementById('mgPunnett');
   if (!wrap) return;
+  const motherGen = GAME.mother || lvl.fixedMother;
   if (cfg.type === 'mono') {
     const gF = MissionGame.gametesMono(lvl.fatherGenotype);
-    const gM = GAME.mother ? MissionGame.gametesMono(GAME.mother) : ['?', '?'];
+    const gM = motherGen ? MissionGame.gametesMono(motherGen) : ['?', '?'];
     wrap.innerHTML = `
-      <div class="punnett-duo">
-        <div class="punnett-block blue">
-          <div class="punnett-title">Ayah × Ibu</div>
-          <table class="punnett-table mg-table">
-            <tr><th></th>${gM.map(g=>`<th>${g}</th>`).join('')}</tr>
-            ${gF.map(f=>`<tr><th>${f}</th>${gM.map(()=>'<td>?</td>').join('')}</tr>`).join('')}
-          </table>
-        </div>
+      <div class="punnett-block blue">
+        <div class="punnett-title">Punnett Square — Ayah × Ibu</div>
+        <table class="punnett-table mg-table">
+          <tr><th>👨\\👩</th>${gM.map(g=>`<th>${g}</th>`).join('')}</tr>
+          ${gF.map(f=>`<tr><th>${f}</th>${gM.map(()=>'<td class="empty">?</td>').join('')}</tr>`).join('')}
+        </table>
       </div>`;
   } else {
     const gF = MissionGame.gametesDi(lvl.fatherGenotype);
-    const gM = GAME.mother ? MissionGame.gametesDi(GAME.mother) : ['?','?','?','?'];
-    const gF2 = MissionGame.gametesDi(lvl.fatherGenotype);
-    const gM2 = GAME.mother ? MissionGame.gametesDi(GAME.mother) : ['?','?','?','?'];
+    const gM = motherGen ? MissionGame.gametesDi(motherGen) : ['?','?','?','?'];
     wrap.innerHTML = `
-      <div class="punnett-trio">
-        <div class="punnett-block blue">
-          <div class="punnett-title">Sifat 1: Furry (F/f)</div>
+      <div class="punnett-block full">
+        <div class="punnett-title">Punnett Square 4×4 — Ayah × Ibu</div>
+        <div class="punnett-scroll">
           <table class="punnett-table mg-table">
-            <tr><th></th>${gM2.map(g=>`<th>${g[0]}</th>`).join('')}</tr>
-            ${gF2.map(f=>`<tr><th>${f[0]}</th>${gM2.map(()=>'<td>?</td>').join('')}</tr>`).join('')}
-          </table>
-        </div>
-        <div class="punnett-block green">
-          <div class="punnett-title">Sifat 2: Horns (H/h)</div>
-          <table class="punnett-table mg-table">
-            <tr><th></th>${gM2.map(g=>`<th>${g[1]}</th>`).join('')}</tr>
-            ${gF2.map(f=>`<tr><th>${f[1]}</th>${gM2.map(()=>'<td>?</td>').join('')}</tr>`).join('')}
+            <tr><th>👨\\👩</th>${gM.map(g=>`<th>${g}</th>`).join('')}</tr>
+            ${gF.map(f=>`<tr><th>${f}</th>${gM.map(()=>'<td class="empty">?</td>').join('')}</tr>`).join('')}
           </table>
         </div>
       </div>`;
@@ -851,58 +870,90 @@ function renderEmptyPunnett(cfg, lvl) {
 
 /* ================= RUN TRIAL ================= */
 function runMissionTrial() {
-  if (!GAME.mother) {
-    showToast('Pilih alel Ibu terlebih dahulu!', 'warning');
-    return;
-  }
   const cfg = window.MISSION_DATA[GAME.mission];
   const lvl = cfg.levels[GAME.level];
-  const fb = document.getElementById('mgFeedback');
+  if (!GAME.mother) {
+    if (lvl.fixedMother) GAME.mother = lvl.fixedMother;
+    else { showToast('Pilih genotipe Ibu terlebih dahulu!', 'warning'); return; }
+  }
   GAME.trials++;
 
-  let offspring = [];
-  if (cfg.type === 'mono') {
-    offspring = MissionGame.crossMono(lvl.fatherGenotype, GAME.mother);
-  } else {
-    offspring = MissionGame.crossDi(lvl.fatherGenotype, GAME.mother);
-  }
+  const offspring = cfg.type === 'mono'
+    ? MissionGame.crossMono(lvl.fatherGenotype, GAME.mother)
+    : MissionGame.crossDi(lvl.fatherGenotype, GAME.mother);
   GAME.offspring = offspring;
 
-  // Tampilkan offspring
+  // Render offspring dengan animasi
   const grid = document.getElementById('mgOffspringGrid');
-  grid.innerHTML = offspring.slice(0, 16).map(o => `
-    <div class="mg-offspring-card" title="${o.genotype}">
+  grid.innerHTML = offspring.slice(0, 16).map((o, i) => `
+    <div class="mg-offspring-card pop" style="animation-delay:${i * 40}ms" title="Genotipe: ${o.genotype}\nFenotipe: ${o.phenotype}">
       <div class="mg-offspring-monster">${renderMonsterSvg(o.genotype)}</div>
       <div class="mg-offspring-geno">${o.genotype}</div>
+      <div class="mg-offspring-phen">${o.phenotype}</div>
     </div>`).join('');
 
-  // Tampilkan statistik
-  const counts = MissionGame.countPhenotypes(offspring);
+  const phCount = MissionGame.countPhenotypes(offspring);
+  const genoCount = MissionGame.countGenotypes(offspring);
   const total = offspring.length;
-  document.getElementById('mgOffspringStats').innerHTML = Object.entries(counts).map(([k,v]) =>
-    `<span class="mg-stat-chip">${k}: <b>${v}/${total}</b></span>`
-  ).join('');
+  document.getElementById('mgOffspringStats').innerHTML = Object.entries(phCount)
+    .map(([k,v]) => `<span class="mg-stat-chip">${k}: <b>${v}/${total}</b></span>`).join('');
 
-  // Tampilkan Punnett Square terisi
   renderFilledPunnett(cfg, lvl);
 
-  // Cek apakah jawaban optimal
   const isCorrect = (GAME.mother === lvl.optimalMother);
   GAME.solved = isCorrect;
 
-  if (isCorrect) {
-    fb.innerHTML = `<div class="mg-feedback-box success">
-      ✅ <b>Hebat, Detektif!</b> ${lvl.rule}<br>
-      ${lvl.hint}
+  const sci = lvl.scientific;
+  const gametText = cfg.type === 'mono'
+    ? `Gamet Ayah (${lvl.fatherGenotype}): <b>${MissionGame.gametesMono(lvl.fatherGenotype).join(', ')}</b> · Gamet Ibu (${GAME.mother}): <b>${MissionGame.gametesMono(GAME.mother).join(', ')}</b>`
+    : `Gamet Ayah (${lvl.fatherGenotype}): <b>${MissionGame.gametesDi(lvl.fatherGenotype).join(', ')}</b> · Gamet Ibu (${GAME.mother}): <b>${MissionGame.gametesDi(GAME.mother).join(', ')}</b>`;
+
+  const genoRatioText = Object.entries(genoCount).map(([g,n]) => `${g} = ${n}`).join(' | ');
+  const phenRatioText = Object.entries(phCount).map(([p,n]) => `${p} = ${n}/${total}`).join(' | ');
+
+  const fb = document.getElementById('mgFeedback');
+  fb.innerHTML = `
+    <div class="mg-feedback-box ${isCorrect ? 'success' : 'warn'}">
+      <div class="mg-feedback-header">
+        <span class="mg-fb-icon">${isCorrect ? '✅' : '💡'}</span>
+        <h4>${isCorrect ? 'Benar! Ini Penjelasan Ilmiahnya:' : 'Belum Optimal — Pelajari Penjelasannya:'}</h4>
+      </div>
+
+      <div class="mg-explain-grid">
+        <div class="mg-explain-section">
+          <div class="mg-explain-title">1️⃣ Pembentukan Gamet</div>
+          <div>${gametText}</div>
+        </div>
+        <div class="mg-explain-section">
+          <div class="mg-explain-title">2️⃣ Hasil Persilangan</div>
+          <div><b>Genotipe:</b> ${genoRatioText}</div>
+          <div><b>Fenotipe:</b> ${phenRatioText}</div>
+        </div>
+        <div class="mg-explain-section">
+          <div class="mg-explain-title">3️⃣ Dasar Hukum</div>
+          <div><b>${sci.law}</b></div>
+          <div>${sci.mechanism}</div>
+        </div>
+        <div class="mg-explain-section">
+          <div class="mg-explain-title">4️⃣ Rasio Teoretis</div>
+          <div>${sci.ratio}</div>
+        </div>
+        <div class="mg-explain-section conclusion">
+          <div class="mg-explain-title">5️⃣ Kesimpulan Ilmiah</div>
+          <div>${sci.conclusion}</div>
+        </div>
+        <div class="mg-explain-section refs">
+          <div class="mg-explain-title">📚 Referensi</div>
+          <div><i>${sci.refs}</i></div>
+        </div>
+      </div>
+
+      ${isCorrect
+        ? `<div class="mg-success-banner">🎉 Skor 100 tersimpan otomatis di Google Sheets!</div>`
+        : `<div class="mg-hint-banner">💡 Petunjuk: ${lvl.hint}</div>`}
     </div>`;
-    // Kirim skor ke Google Sheets
-    submitMissionScore();
-  } else {
-    fb.innerHTML = `<div class="mg-feedback-box warn">
-      ❌ Belum tepat. Coba pilih genotipe Ibu yang lain!<br>
-      💡 Petunjuk: ${lvl.hint}
-    </div>`;
-  }
+
+  if (isCorrect) submitMissionScore();
 }
 
 /* ================= PUNNETT TERISI ================= */
@@ -914,25 +965,22 @@ function renderFilledPunnett(cfg, lvl) {
     const gF = MissionGame.gametesMono(lvl.fatherGenotype);
     const gM = MissionGame.gametesMono(GAME.mother);
     wrap.innerHTML = `
-      <div class="punnett-duo">
-        <div class="punnett-block blue">
-          <div class="punnett-title">Punnett Square — ${lvl.fatherGenotype} × ${GAME.mother}</div>
-          <table class="punnett-table mg-table">
-            <tr><th>👨\\👩</th>${gM.map(g=>`<th>${g}</th>`).join('')}</tr>
-            ${gF.map(f=>`<tr><th>${f}</th>${gM.map(m=>{
-              const pair = [f,m].sort().join('');
-              const cls = pair.includes('F') ? 'cell-dom' : 'cell-rec';
-              return `<td class="${cls}">${pair}</td>`;
-            }).join('')}</tr>`).join('')}
-          </table>
-        </div>
+      <div class="punnett-block blue">
+        <div class="punnett-title">Punnett Square — ${lvl.fatherGenotype} × ${GAME.mother}</div>
+        <table class="punnett-table mg-table">
+          <tr><th>👨\\👩</th>${gM.map(g=>`<th>${g}</th>`).join('')}</tr>
+          ${gF.map(f=>`<tr><th>${f}</th>${gM.map(m=>{
+            const pair = [f,m].sort().join('');
+            const cls = pair.includes('F') ? 'cell-dom' : 'cell-rec';
+            return `<td class="${cls}">${pair}</td>`;
+          }).join('')}</tr>`).join('')}
+        </table>
       </div>`;
   } else {
     const gF = MissionGame.gametesDi(lvl.fatherGenotype);
     const gM = MissionGame.gametesDi(GAME.mother);
-    // 4x4 Punnett penuh
     let rows = '';
-    gF.forEach((f, i) => {
+    gF.forEach(f => {
       rows += `<tr><th>${f}</th>`;
       gM.forEach(m => {
         const g1 = [f[0], m[0]].sort().join('');
@@ -962,7 +1010,7 @@ function renderFilledPunnett(cfg, lvl) {
 function showMissionHint() {
   const cfg = window.MISSION_DATA[GAME.mission];
   const lvl = cfg.levels[GAME.level];
-  showModal('💡 Petunjuk', `<p>${lvl.hint}</p><p><b>Aturan:</b> ${lvl.rule}</p>`);
+  showModal('💡 Petunjuk', `<p>${lvl.hint}</p><p><b>Aturan:</b> ${lvl.scientific.ratio}</p>`);
 }
 
 async function submitMissionScore() {
@@ -979,9 +1027,7 @@ async function submitMissionScore() {
       showToast(`${GAME.mission === 'mission1' ? 'Mission 1' : 'Mission 2'} berhasil! Skor 100`, 'success');
       await loadStudentDashboard();
     }
-  } catch (e) {
-    console.warn('Gagal submit skor misi:', e.message);
-  }
+  } catch (e) { console.warn('Gagal submit skor misi:', e.message); }
 }
 
 /* ================= REPORT ================= */
