@@ -1,24 +1,126 @@
 /* ============================================================
-   GENEVERSE - missions.js (Mission 1 & 2)
+   GENEVERSE - missions.js (GAME INTERAKTIF MONSTER GENETIKA)
+   Mission 1: Monohibrid | Mission 2: Dihibrid
+   Level: Mudah & Sulit
    ============================================================ */
 
-const MISSION_1_STEPS = [
-  { step:1, question:'Sifat rambut keriting (K) bersifat dominan terhadap rambut lurus (k). Sifat dominan adalah...', type:'text', correct:['keriting','K','rambut keriting'], hint:'Perhatikan huruf kapital yang menandakan sifat dominan.', pembahasan:'Sifat dominan adalah rambut keriting (K), resesif adalah rambut lurus (k).' },
-  { step:2, question:'Ayah dan Ibu sama-sama heterozigot. Genotipe mereka adalah...', type:'text', correct:['Kk','Kk x Kk','heterozigot'], hint:'Heterozigot = dua alel berbeda.', pembahasan:'Kedua orang tua bergenotipe Kk (heterozigot).' },
-  { step:3, question:'Gamet yang dihasilkan oleh individu Kk adalah...', type:'text', correct:['K dan k','K, k','Kk'], hint:'Setiap gamet hanya membawa satu alel.', pembahasan:'Kk menghasilkan dua gamet: K dan k.' },
-  { step:4, question:'Pada kotak Punnett Kk × Kk, berapa banyak keturunan bergenotipe kk?', type:'text', correct:['1','satu'], hint:'Isi Punnett 2×2: KK, Kk, Kk, kk.', pembahasan:'Dari 4 kotak, hanya 1 kotak berisi kk.' },
-  { step:5, question:'Perbandingan fenotipe keturunan Kk × Kk adalah...', type:'text', correct:['3:1','3 : 1','3 keriting : 1 lurus'], hint:'3 rambut keriting : 1 rambut lurus.', pembahasan:'Rasio fenotipe = 3 keriting : 1 lurus.' },
-  { step:6, question:'Mengapa anak dapat berambut lurus meskipun kedua orang tuanya berambut keriting?', type:'text', correct:['karena kedua orang tua membawa alel resesif','karena mewarisi alel resesif dari kedua orang tua','karena genotipe kk','karena alel resesif bertemu'], hint:'Kedua orang tua heterozigot membawa alel k.', pembahasan:'Orang tua Kk membawa alel resesif k. Anak kk mewarisi k dari kedua orang tua.' }
-];
+window.MISSION_DATA = {
+  /* ================= MISSION 1: MONOHIBRID ================= */
+  mission1: {
+    title: '🧬 Mission 1: The Mystery of One Trait (Monohibrid)',
+    subtitle: 'Tentukan alel Ibu, jalankan persilangan, dan pecahkan rahasia keturunan!',
+    type: 'mono',
+    traits: {
+      F: 'Furry (Berbulu)', f: 'Smooth (Halus)'
+    },
+    levels: {
+      easy: {
+        label: '🟢 Mudah',
+        desc: 'Alel Ayah diketahui, alel Ibu bebas dipilih. Uji coba 1 kali.',
+        fatherGenotype: 'Ff',
+        allowedMother: ['FF', 'Ff', 'ff'],
+        optimalMother: 'Ff',
+        targetOffspring: { Furry: 3, Smooth: 1 },
+        hint: 'Agar muncul keturunan Smooth (ff), kedua induk harus membawa alel f. Pilih Ibu Ff!',
+        rule: 'Persilangan Ff × Ff menghasilkan 3 Furry : 1 Smooth.'
+      },
+      hard: {
+        label: '🔴 Sulit',
+        desc: 'Ayah hanya diketahui Furry. Tebak genotipe Ibu agar semua anak Smooth / proporsi khusus.',
+        fatherGenotype: 'FF',
+        allowedMother: ['FF', 'Ff', 'ff'],
+        optimalMother: 'ff',
+        targetOffspring: { Furry: 0, Smooth: 4 },
+        hint: 'Ayah FF tidak punya alel f. Satu-satunya cara mendapat anak Smooth (ff) adalah Ibu ff, sehingga semua anak Ff (Furry) — atau jika Ayah Ff × Ibu ff menghasilkan 2 Furry : 2 Smooth. Di sini Ayah FF × Ibu ff → 4 Furry.',
+        rule: 'FF × ff = 100% Ff (Furry), tidak ada Smooth.'
+      }
+    }
+  },
 
-const MISSION_2_STEPS = [
-  { step:1, question:'Sebutkan dua sifat yang diamati pada persilangan dihibrid kacang ercis dalam kasus ini!', type:'text', correct:['bentuk biji dan warna biji','bentuk dan warna biji','warna dan bentuk biji'], hint:'Perhatikan dua karakteristik: bulat/keriput dan kuning/hijau.', pembahasan:'Dua sifat: bentuk biji dan warna biji.' },
-  { step:2, question:'Genotipe keturunan F1 hasil persilangan RRYY × rryy adalah...', type:'text', correct:['RrYy'], hint:'F1 menerima satu alel dari masing-masing induk.', pembahasan:'F1 menerima R,Y dari RRYY dan r,y dari rryy → RrYy.' },
-  { step:3, question:'Sebutkan empat jenis gamet yang dihasilkan individu RrYy!', type:'text', correct:['RY, Ry, rY, ry','RY Ry rY ry','RY, Ry, rY, dan ry'], hint:'Kombinasi bebas antara R/r dan Y/y.', pembahasan:'Gamet RrYy: RY, Ry, rY, ry.' },
-  { step:4, question:'Berapa jumlah kotak pada Punnett 4×4 untuk persilangan RrYy × RrYy?', type:'text', correct:['16','enam belas'], hint:'4 baris × 4 kolom.', pembahasan:'Punnett 4×4 = 16 kombinasi.' },
-  { step:5, question:'Rasio fenotipe F2 yang diharapkan adalah...', type:'text', correct:['9:3:3:1','9 : 3 : 3 : 1'], hint:'Bulat kuning : bulat hijau : keriput kuning : keriput hijau.', pembahasan:'Rasio 9:3:3:1.' },
-  { step:6, question:'Mengapa muncul kombinasi sifat baru (misalnya biji bulat hijau) yang tidak dimiliki induknya?', type:'text', correct:['karena asortasi bebas','karena pengelompokan bebas alel','karena kombinasi bebas gen','karena hukum mendel ii'], hint:'Alel dari gen berbeda dapat berpasangan bebas saat pembentukan gamet.', pembahasan:'Kombinasi baru muncul karena asortasi bebas (Hukum Mendel II).' }
-];
+  /* ================= MISSION 2: DIHIBRID ================= */
+  mission2: {
+    title: '🎯 Mission 2: The Secret of Two Traits (Dihibrid)',
+    subtitle: 'Atur dua pasang alel (F/f dan H/h), lalu amati 16 kombinasi keturunan!',
+    type: 'di',
+    traits: {
+      F: 'Furry (Berbulu)', f: 'Smooth (Halus)',
+      H: 'Horns (Bertanduk)', h: 'No Horns (Tanpa Tanduk)'
+    },
+    levels: {
+      easy: {
+        label: '🟢 Mudah',
+        desc: 'Ayah FfHh diketahui. Pilih Ibu FfHh untuk melihat rasio 9:3:3:1.',
+        fatherGenotype: 'FfHh',
+        allowedMother: ['FFHH', 'FfHh', 'ffhh', 'FFhh', 'ffHH'],
+        optimalMother: 'FfHh',
+        targetOffspring: { 'Furry Horns': 9, 'Furry No Horns': 3, 'Smooth Horns': 3, 'Smooth No Horns': 1 },
+        hint: 'Persilangan dihibrid heterozigot FfHh × FfHh menghasilkan rasio fenotipe 9 : 3 : 3 : 1.',
+        rule: 'FfHh × FfHh → 9 Furry Horns : 3 Furry No Horns : 3 Smooth Horns : 1 Smooth No Horns.'
+      },
+      hard: {
+        label: '🔴 Sulit',
+        desc: 'Ayah FFHH (Furry Horns murni). Pilih Ibu ffhh agar muncul variasi FfHh (heterozigot penuh).',
+        fatherGenotype: 'FFHH',
+        allowedMother: ['FFHH', 'FFhh', 'ffHH', 'ffhh', 'FfHh'],
+        optimalMother: 'ffhh',
+        targetOffspring: { 'Furry Horns': 16 },
+        hint: 'FFHH × ffhh menghasilkan 16/16 FfHh yang semuanya berfenotipe Furry Horns (dominan penuh).',
+        rule: 'FFHH × ffhh = 100% FfHh (Furry Horns).'
+      }
+    }
+  }
+};
 
-window.MISSION_1_STEPS = MISSION_1_STEPS;
-window.MISSION_2_STEPS = MISSION_2_STEPS;
+/* ================= LOGIKA GAME (Dipakai script.js) ================= */
+window.MissionGame = {
+  /* Dapatkan gamet dari genotipe monohibrid, misal "Ff" -> ["F","f"] */
+  gametesMono(gen) {
+    return gen[0] === gen[1] ? [gen[0]] : [gen[0], gen[1]];
+  },
+
+  /* Dapatkan gamet dari genotipe dihibrid, misal "FfHh" -> ["FH","Fh","fH","fh"] */
+  gametesDi(gen) {
+    const a = gen[0] === gen[1] ? [gen[0]] : [gen[0], gen[1]];
+    const b = gen[2] === gen[3] ? [gen[2]] : [gen[2], gen[3]];
+    const out = [];
+    a.forEach(x => b.forEach(y => out.push(x + y)));
+    return out;
+  },
+
+  /* Silang monohibrid -> array keturunan {genotype, phenotype} */
+  crossMono(father, mother) {
+    const gf = this.gametesMono(father);
+    const gm = this.gametesMono(mother);
+    const out = [];
+    gf.forEach(f => gm.forEach(m => {
+      const pair = [f, m].sort().join('');
+      const phen = pair.includes('F') ? 'Furry' : 'Smooth';
+      out.push({ genotype: pair, phenotype: phen });
+    }));
+    return out;
+  },
+
+  /* Silang dihibrid -> array 16 keturunan */
+  crossDi(father, mother) {
+    const gf = this.gametesDi(father);
+    const gm = this.gametesDi(mother);
+    const out = [];
+    gf.forEach(f => gm.forEach(m => {
+      const g1 = [f[0], m[0]].sort().join('');
+      const g2 = [f[1], m[1]].sort().join('');
+      const genotype = g1 + g2;
+      const furry = g1.includes('F');
+      const horns = g2.includes('H');
+      const phenotype = `${furry ? 'Furry' : 'Smooth'} ${horns ? 'Horns' : 'No Horns'}`;
+      out.push({ genotype, phenotype });
+    }));
+    return out;
+  },
+
+  /* Hitung frekuensi fenotipe */
+  countPhenotypes(offspring) {
+    const map = {};
+    offspring.forEach(o => { map[o.phenotype] = (map[o.phenotype] || 0) + 1; });
+    return map;
+  }
+};
