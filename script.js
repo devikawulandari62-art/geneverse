@@ -1,5 +1,5 @@
 /* ============================================================
-   GENEVERSE - script.js (Logika Utama)
+   GENEVERSE - script.js (VERSI FINAL - SUDAH DIPERBAIKI)
    API_URL sudah terisi — siap dipakai!
    ============================================================ */
 
@@ -19,14 +19,37 @@ const STATE = {
   teacher: null
 };
 
-/* ================= NAVIGASI ================= */
+/* ================= NAVIGASI (VERSI PERBAIKAN) ================= */
 function goToPage(page) {
-  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-  const target = document.getElementById('page-' + page);
-  if (target) {
-    target.classList.add('active');
-    STATE.activePage = page;
-    window.scrollTo(0, 0);
+  const mainPages = ['home','login','dashboard','teacher'];
+  const subPages  = ['pretest','casefile','library','lab','mission1','mission2','report','final','reflection'];
+  const isSubPage = subPages.indexOf(page) !== -1;
+  const mainTarget = isSubPage ? 'dashboard' : page;
+
+  // Sembunyikan semua page utama
+  document.querySelectorAll('.page').forEach(function(p){ p.classList.remove('active'); });
+
+  // Aktifkan page utama
+  const target = document.getElementById('page-' + mainTarget);
+  if (target) target.classList.add('active');
+
+  // Sembunyikan semua content-section
+  document.querySelectorAll('.content-section').forEach(function(el){ el.classList.add('hidden'); });
+
+  // Aktifkan content-section untuk sub-page
+  if (isSubPage) {
+    const sec = document.getElementById('content-' + page);
+    if (sec) sec.classList.remove('hidden');
+  } else if (mainTarget === 'dashboard') {
+    const dash = document.getElementById('content-dashboard');
+    if (dash) dash.classList.remove('hidden');
+  }
+
+  STATE.activePage = page;
+  window.scrollTo(0, 0);
+
+  // Panggil render sesuai halaman
+  try {
     if (page === 'login') loadRoster();
     if (page === 'dashboard') renderDashboard();
     if (page === 'pretest') renderPretest();
@@ -39,9 +62,30 @@ function goToPage(page) {
     if (page === 'final') renderFinal();
     if (page === 'reflection') renderReflection();
     if (page === 'teacher') initTeacherPage();
+  } catch (err) {
+    console.error('Render error:', err);
   }
+
+  // Update judul header
+  const titles = {
+    dashboard:'Dashboard', pretest:'Pre-Test', casefile:'Case File',
+    library:'Genetic Library', lab:'Genetic Lab', mission1:'Mission 1',
+    mission2:'Mission 2', report:'Mission Report', final:'Final Evaluation',
+    reflection:'Reflection & Achievement'
+  };
+  const titleEl = document.getElementById('pageTitle');
+  if (titleEl && titles[page]) titleEl.textContent = titles[page];
+
+  // Tutup sidebar di mobile
+  const sb = document.querySelector('.sidebar');
+  if (sb) sb.classList.remove('open');
 }
-function toggleSidebar() { document.querySelector('.sidebar')?.classList.toggle('open'); }
+
+function toggleSidebar() {
+  const sb = document.querySelector('.sidebar');
+  if (sb) sb.classList.toggle('open');
+}
+
 function logout() {
   if (!confirm('Yakin ingin keluar?')) return;
   STATE.student = null; STATE.progress = {}; STATE.badges = [];
@@ -53,20 +97,31 @@ function logout() {
 /* ================= TOAST & MODAL ================= */
 function showToast(msg, type = 'info', duration = 3000) {
   const toast = document.getElementById('toast');
+  if (!toast) return;
   toast.textContent = msg;
   toast.className = 'toast ' + type;
   toast.classList.add('show');
   clearTimeout(toast._timer);
   toast._timer = setTimeout(() => toast.classList.remove('show'), duration);
 }
+
 function showModal(title, bodyHtml) {
-  document.getElementById('modalTitle').textContent = title;
-  document.getElementById('modalBody').innerHTML = bodyHtml;
-  document.getElementById('modal').classList.add('show');
+  const mt = document.getElementById('modalTitle');
+  const mb = document.getElementById('modalBody');
+  const md = document.getElementById('modal');
+  if (mt) mt.textContent = title;
+  if (mb) mb.innerHTML = bodyHtml;
+  if (md) md.classList.add('show');
 }
-document.getElementById('modalClose').addEventListener('click', () => {
-  document.getElementById('modal').classList.remove('show');
+
+document.addEventListener('DOMContentLoaded', function() {
+  const mc = document.getElementById('modalClose');
+  if (mc) mc.addEventListener('click', function() {
+    const md = document.getElementById('modal');
+    if (md) md.classList.remove('show');
+  });
 });
+
 function showHelp() {
   showModal('📖 Petunjuk Penggunaan',
     `<ol>
@@ -90,6 +145,7 @@ async function apiGet(params) {
   if (!res.ok) throw new Error('Network error: ' + res.status);
   return res.json();
 }
+
 async function apiPost(data) {
   const res = await fetch(CONFIG.API_URL, {
     method: 'POST',
@@ -106,6 +162,7 @@ async function loadRoster() {
   const loading = document.getElementById('rosterLoading');
   const form = document.getElementById('rosterForm');
   const err = document.getElementById('rosterError');
+  if (!loading || !form || !err) return;
   loading.classList.remove('hidden');
   form.classList.add('hidden');
   err.classList.add('hidden');
@@ -233,6 +290,7 @@ function renderDashboard() {
 /* ================= PRETEST ================= */
 function renderPretest() {
   const c = document.getElementById('pretestContainer');
+  if (!c) return;
   if (STATE.progress.pretest !== undefined) {
     c.innerHTML = `<div class="quiz-result">
       <h2>✅ Pre-Test Selesai</h2>
@@ -243,7 +301,9 @@ function renderPretest() {
   }
   startPretest();
 }
+
 function startPretest() { STATE.pretestAnswers = {}; STATE.pretestIndex = 0; renderPretestQuestion(); }
+
 function renderPretestQuestion() {
   const c = document.getElementById('pretestContainer');
   const q = PRETEST_QUESTIONS[STATE.pretestIndex];
@@ -269,9 +329,11 @@ function renderPretestQuestion() {
         : `<button class="btn btn-primary" onclick="pretestNext()">Berikutnya →</button>`}
     </div>`;
 }
+
 function selectPretest(i) { STATE.pretestAnswers[PRETEST_QUESTIONS[STATE.pretestIndex].id] = i; renderPretestQuestion(); }
 function pretestNext() { if (STATE.pretestIndex < PRETEST_QUESTIONS.length-1) { STATE.pretestIndex++; renderPretestQuestion(); } }
 function pretestPrev() { if (STATE.pretestIndex > 0) { STATE.pretestIndex--; renderPretestQuestion(); } }
+
 async function submitPretest() {
   if (Object.keys(STATE.pretestAnswers).length < PRETEST_QUESTIONS.length) {
     showToast('Masih ada soal yang belum dijawab', 'warning'); return;
@@ -293,6 +355,7 @@ async function submitPretest() {
 /* ================= CASE FILE ================= */
 function renderCaseFile() {
   const c = document.getElementById('casefileContainer');
+  if (!c) return;
   c.innerHTML = `
     <div class="case-card">
       <h3>🕵️ KASUS 1: The Mystery of Family Traits</h3>
@@ -335,6 +398,7 @@ function renderCaseFile() {
 /* ================= LIBRARY ================= */
 function renderLibrary() {
   const c = document.getElementById('libraryContainer');
+  if (!c) return;
   c.innerHTML = `
     <div class="library-card">
       <h3>A. Percobaan Gregor Johann Mendel</h3>
@@ -380,8 +444,10 @@ function renderLibrary() {
       <button class="btn btn-outline" onclick="startQuizMendel2()">📝 Kuis Pemahaman</button>
     </div>`;
 }
+
 function startQuizMendel1() { renderGenericQuiz('quiz_mendel1', QUIZ_MENDEL1); }
 function startQuizMendel2() { renderGenericQuiz('quiz_mendel2', QUIZ_MENDEL2); }
+
 function renderGenericQuiz(activityKey, questions) {
   const c = document.getElementById('libraryContainer');
   let answers = {};
@@ -436,8 +502,10 @@ function switchLabTab(tab) {
   if (tab === 'mono') renderLabMono();
   if (tab === 'di') renderLabDi();
 }
+
 function renderLabMono() {
   const c = document.getElementById('labMono');
+  if (!c) return;
   c.innerHTML = `
     <h3>🔬 Simulasi Monohibrid</h3>
     <p>Pilih genotipe kedua induk, lalu klik <b>Mulai Simulasi</b>.</p>
@@ -455,6 +523,7 @@ function renderLabMono() {
     </div>
     <div id="monoResult" class="lab-result"></div>`;
 }
+
 function doMonoSim() {
   const p1 = document.getElementById('monoP1').value;
   const p2 = document.getElementById('monoP2').value;
@@ -487,8 +556,10 @@ function doMonoSim() {
       <span class="ratio-chip" style="background:var(--danger)">Resesif: ${ph.res}/${total}</span>
     </div>`;
 }
+
 function renderLabDi() {
   const c = document.getElementById('labDi');
+  if (!c) return;
   c.innerHTML = `
     <h3>🧬 Simulasi Dihibrid</h3>
     <p>Pilih genotipe kedua induk (format RrYy), lalu klik <b>Mulai Simulasi</b>.</p>
@@ -506,6 +577,7 @@ function renderLabDi() {
     </div>
     <div id="diResult" class="lab-result"></div>`;
 }
+
 function doDiSim() {
   const p1 = document.getElementById('diP1').value;
   const p2 = document.getElementById('diP2').value;
@@ -544,6 +616,7 @@ function doDiSim() {
 /* ================= MISSIONS ================= */
 function renderMission1() {
   const c = document.getElementById('mission1Container');
+  if (!c) return;
   if (STATE.progress.mission1 !== undefined) {
     c.innerHTML = `<div class="quiz-result">
       <h2>✅ Mission 1 Selesai</h2>
@@ -554,7 +627,9 @@ function renderMission1() {
   }
   startMission1();
 }
+
 function startMission1() { STATE.mission1Step = 0; STATE.mission1Answers = {}; renderMission1Step(); }
+
 function renderMission1Step() {
   const c = document.getElementById('mission1Container');
   const step = MISSION_1_STEPS[STATE.mission1Step];
@@ -572,8 +647,10 @@ function renderMission1Step() {
       </div>
     </div>`;
 }
+
 function showM1Hint() { showModal('💡 Petunjuk', `<p>${MISSION_1_STEPS[STATE.mission1Step].hint}</p>`); }
 function normalizeText(s) { return (s || '').toLowerCase().replace(/[.,]/g,'').replace(/\s+/g,' ').trim(); }
+
 function checkM1Answer() {
   const val = document.getElementById('m1Input').value;
   const step = MISSION_1_STEPS[STATE.mission1Step];
@@ -593,6 +670,7 @@ function checkM1Answer() {
     STATE.mission1Answers[step.step] = false;
   }
 }
+
 async function finishMission1() {
   const correct = Object.values(STATE.mission1Answers).filter(Boolean).length;
   const total = MISSION_1_STEPS.length;
@@ -614,6 +692,7 @@ async function finishMission1() {
 
 function renderMission2() {
   const c = document.getElementById('mission2Container');
+  if (!c) return;
   if (STATE.progress.mission2 !== undefined) {
     c.innerHTML = `<div class="quiz-result">
       <h2>✅ Mission 2 Selesai</h2>
@@ -624,7 +703,9 @@ function renderMission2() {
   }
   startMission2();
 }
+
 function startMission2() { STATE.mission2Step = 0; STATE.mission2Answers = {}; renderMission2Step(); }
+
 function renderMission2Step() {
   const c = document.getElementById('mission2Container');
   const step = MISSION_2_STEPS[STATE.mission2Step];
@@ -642,7 +723,9 @@ function renderMission2Step() {
       </div>
     </div>`;
 }
+
 function showM2Hint() { showModal('💡 Petunjuk', `<p>${MISSION_2_STEPS[STATE.mission2Step].hint}</p>`); }
+
 function checkM2Answer() {
   const val = document.getElementById('m2Input').value;
   const step = MISSION_2_STEPS[STATE.mission2Step];
@@ -662,6 +745,7 @@ function checkM2Answer() {
     STATE.mission2Answers[step.step] = false;
   }
 }
+
 async function finishMission2() {
   const correct = Object.values(STATE.mission2Answers).filter(Boolean).length;
   const total = MISSION_2_STEPS.length;
@@ -684,6 +768,7 @@ async function finishMission2() {
 /* ================= REPORT ================= */
 function renderReport() {
   const c = document.getElementById('reportContainer');
+  if (!c) return;
   c.innerHTML = `
     <div class="case-card">
       <h3>📊 Laporan Penyelidikan</h3>
@@ -703,6 +788,7 @@ function renderReport() {
     if (el) el.value = saved[k];
   });
 }
+
 function saveReport() {
   const data = {
     Judul: document.getElementById('repJudul').value,
@@ -718,6 +804,7 @@ function saveReport() {
 /* ================= FINAL ================= */
 function renderFinal() {
   const c = document.getElementById('finalContainer');
+  if (!c) return;
   if (STATE.progress.final !== undefined) {
     c.innerHTML = `<div class="quiz-result">
       <h2>✅ Final Evaluation Selesai</h2>
@@ -729,7 +816,9 @@ function renderFinal() {
   }
   startFinal();
 }
+
 function startFinal() { STATE.finalAnswers = {}; STATE.finalIndex = 0; renderFinalQuestion(); }
+
 function renderFinalQuestion() {
   const c = document.getElementById('finalContainer');
   const q = FINAL_QUESTIONS[STATE.finalIndex];
@@ -752,9 +841,11 @@ function renderFinalQuestion() {
         : `<button class="btn btn-primary" onclick="finalNext()">Berikutnya →</button>`}
     </div>`;
 }
+
 function selectFinal(i) { STATE.finalAnswers[FINAL_QUESTIONS[STATE.finalIndex].id] = i; renderFinalQuestion(); }
 function finalNext() { if (STATE.finalIndex < FINAL_QUESTIONS.length-1) { STATE.finalIndex++; renderFinalQuestion(); } }
 function finalPrev() { if (STATE.finalIndex > 0) { STATE.finalIndex--; renderFinalQuestion(); } }
+
 async function submitFinal() {
   if (Object.keys(STATE.finalAnswers).length < FINAL_QUESTIONS.length) {
     showToast('Masih ada soal belum dijawab', 'warning'); return;
@@ -776,6 +867,7 @@ async function submitFinal() {
 /* ================= REFLECTION ================= */
 function renderReflection() {
   const c = document.getElementById('reflectionContainer');
+  if (!c) return;
   c.innerHTML = `
     <div class="case-card">
       <h3>⭐ Refleksi Pembelajaran</h3>
@@ -805,6 +897,7 @@ function renderReflection() {
       <div class="badge-name">${b.name}</div>
     </div>`).join('');
 }
+
 function saveReflection() {
   const data = {
     ref1: document.getElementById('ref1').value,
@@ -824,6 +917,7 @@ function initTeacherPage() {
     showTeacherPanel();
   }
 }
+
 async function teacherLogin() {
   const u = document.getElementById('teacherUser').value.trim();
   const p = document.getElementById('teacherPass').value;
@@ -836,11 +930,13 @@ async function teacherLogin() {
     showTeacherPanel();
   } catch (e) { document.getElementById('teacherLoginMsg').textContent = e.message; }
 }
+
 async function showTeacherPanel() {
   document.getElementById('teacherLogin').classList.add('hidden');
   document.getElementById('teacherPanel').classList.remove('hidden');
   await refreshTeacherData();
 }
+
 async function refreshTeacherData() {
   try {
     const res = await apiGet({ action: 'getAllScores' });
@@ -867,18 +963,21 @@ async function refreshTeacherData() {
       <tr><td>${new Date(h.timestamp).toLocaleString('id-ID')}</td><td>${h.name}</td><td>${h.activity}</td><td>${h.score}</td><td>${h.correct??'-'}</td><td>${h.total??'-'}</td></tr>`).join('');
   } catch (e) { showToast('Gagal memuat data: ' + e.message, 'error'); }
 }
+
 function calcAvg(s) {
   const keys = ['pretest','mission1','quiz_mendel1','mission2','quiz_mendel2','final'];
   const vals = keys.map(k=>s[k]).filter(v=>typeof v === 'number');
   if (!vals.length) return '-';
   return Math.round(vals.reduce((a,b)=>a+b,0)/vals.length);
 }
+
 function filterTeacherTable() {
   const q = document.getElementById('teacherSearch').value.toLowerCase();
   document.querySelectorAll('#teacherTableBody tr').forEach(tr=>{
     tr.style.display = tr.textContent.toLowerCase().includes(q) ? '' : 'none';
   });
 }
+
 function exportToExcel() {
   const rows = [['No','Nama','Absen','Kelas','Pre-Test','Mission 1','Kuis M1','Mission 2','Kuis M2','Final','Rata-rata']];
   document.querySelectorAll('#teacherTableBody tr').forEach(tr=>{
@@ -894,28 +993,41 @@ function exportToExcel() {
 }
 
 /* ================= INIT ================= */
-document.addEventListener('DOMContentLoaded', () => {
-  setTimeout(()=>document.getElementById('loadingOverlay').classList.add('hide'), 600);
-  const saved = localStorage.getItem('geneverse_student');
+document.addEventListener('DOMContentLoaded', function() {
+  setTimeout(function(){
+    var lo = document.getElementById('loadingOverlay');
+    if (lo) lo.classList.add('hide');
+  }, 600);
+
+  // Restore session siswa
+  var saved = localStorage.getItem('geneverse_student');
   if (saved) {
     try {
       STATE.student = JSON.parse(saved);
-      loadStudentDashboard().then(()=>goToPage('dashboard'));
+      loadStudentDashboard().then(function(){ goToPage('dashboard'); });
     } catch(e) { goToPage('home'); }
-  } else { goToPage('home'); }
+  } else {
+    goToPage('home');
+  }
 
-  document.querySelectorAll('.nav-item').forEach(item=>{
-    item.addEventListener('click', ()=>{
-      document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  // Navigasi sidebar
+  document.querySelectorAll('.nav-item').forEach(function(item){
+    item.addEventListener('click', function(){
+      document.querySelectorAll('.nav-item').forEach(function(n){ n.classList.remove('active'); });
       item.classList.add('active');
       goToPage(item.dataset.page);
-      document.querySelector('.sidebar')?.classList.remove('open');
+      var sb = document.querySelector('.sidebar');
+      if (sb) sb.classList.remove('open');
     });
   });
 
-  let clickCount = 0;
-  document.querySelector('.logo-icon')?.addEventListener('click', ()=>{
-    clickCount++;
-    if (clickCount >= 5) { goToPage('teacher'); clickCount = 0; }
-  });
+  // Klik logo 5x → akses guru
+  var clickCount = 0;
+  var logo = document.querySelector('.logo-icon');
+  if (logo) {
+    logo.addEventListener('click', function(){
+      clickCount++;
+      if (clickCount >= 5) { goToPage('teacher'); clickCount = 0; }
+    });
+  }
 });
