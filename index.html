@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GENEVERSE - Explore the Secret of Genetics</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+
+  <!-- LOADING OVERLAY -->
+  <div id="loadingOverlay" class="loading-overlay">
+    <div class="dna-loader"></div>
+    <p>Memuat GENEVERSE...</p>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="toast"></div>
+
+  <!-- MODAL -->
+  <div id="modal" class="modal-overlay">
+    <div class="modal-box">
+      <h3 id="modalTitle">Judul</h3>
+      <div id="modalBody"></div>
+      <button id="modalClose" class="btn btn-primary">Tutup</button>
+    </div>
+  </div>
+
+  <!-- HOME -->
+  <section id="page-home" class="page active">
+    <div class="home-bg">
+      <header class="home-header">
+        <div class="logo-area">
+          <div class="logo-icon">🧬</div>
+          <div>
+            <h1 class="logo-text">GENEVERSE</h1>
+            <p class="tagline">Explore the Secret of Genetics</p>
+          </div>
+        </div>
+      </header>
+      <div class="home-content">
+        <div class="home-illustration">
+          <div class="floating-dna">🧬</div>
+          <div class="floating-chromo">🦠</div>
+          <div class="floating-micro">🔬</div>
+          <div class="floating-pea">🌱</div>
+        </div>
+        <div class="home-text">
+          <h2>Selamat Datang, Detektif Muda! 🕵️</h2>
+          <p>Bergabunglah dalam petualangan seru menyelidiki rahasia pewarisan sifat! Pelajari Hukum Mendel I & II melalui misi, simulasi, dan tantangan yang menantang rasa ingin tahumu.</p>
+          <div class="home-features">
+            <div class="feature-chip">🔍 Investigasi Kasus</div>
+            <div class="feature-chip">🧪 Simulasi Lab</div>
+            <div class="feature-chip">🏆 Tantangan Misi</div>
+          </div>
+          <div class="home-buttons">
+            <button class="btn btn-primary btn-lg" onclick="goToPage('login')">🚀 MULAI PETUALANGAN</button>
+            <button class="btn btn-outline btn-lg" onclick="showHelp()">📖 Petunjuk Penggunaan</button>
+          </div>
+        </div>
+      </div>
+      <footer class="home-footer">
+        <p>© 2025 GENEVERSE — Media Pembelajaran IPA Kelas IX SMP/MTs</p>
+      </footer>
+    </div>
+  </section>
+
+  <!-- LOGIN -->
+  <section id="page-login" class="page">
+    <div class="login-container">
+      <div class="login-card">
+        <div class="login-icon">🕵️‍♂️</div>
+        <h2>Identitas Detektif</h2>
+        <p class="login-sub">Pilih identitasmu dari daftar peserta didik</p>
+        <div id="rosterLoading" class="roster-loading">
+          <div class="spinner"></div>
+          <p>Memuat daftar peserta didik...</p>
+        </div>
+        <div id="rosterForm" class="hidden">
+          <div class="form-group">
+            <label for="studentSelect">Nama Lengkap</label>
+            <select id="studentSelect" class="form-control">
+              <option value="">-- Pilih Nama --</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Nomor Absen</label>
+            <input type="text" id="absenDisplay" class="form-control" readonly placeholder="Terisi otomatis" />
+          </div>
+          <div class="form-group">
+            <label>Kelas</label>
+            <input type="text" id="kelasDisplay" class="form-control" readonly placeholder="Terisi otomatis" />
+          </div>
+          <button class="btn btn-primary btn-block" onclick="verifyLogin()">✅ Masuk ke GENEVERSE</button>
+          <button class="btn btn-outline btn-block" onclick="goToPage('home')">← Kembali</button>
+        </div>
+        <div id="rosterError" class="hidden error-box">
+          ⚠️ Gagal memuat roster. Periksa koneksi atau hubungi guru.
+          <button class="btn btn-sm btn-primary" onclick="loadRoster()">Coba Lagi</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DASHBOARD -->
+  <section id="page-dashboard" class="page">
+    <div class="app-layout">
+      <aside class="sidebar">
+        <div class="sidebar-logo"><span>🧬</span> GENEVERSE</div>
+        <nav class="sidebar-nav">
+          <a class="nav-item active" data-page="dashboard">🏠 Dashboard</a>
+          <a class="nav-item" data-page="pretest">📝 Pre-Test</a>
+          <a class="nav-item" data-page="casefile">📁 Case File</a>
+          <a class="nav-item" data-page="library">📚 Genetic Library</a>
+          <a class="nav-item" data-page="lab">🧪 Genetic Lab</a>
+          <a class="nav-item" data-page="mission1">🎮 Mission 1</a>
+          <a class="nav-item" data-page="mission2">🎮 Mission 2</a>
+          <a class="nav-item" data-page="report">📊 Mission Report</a>
+          <a class="nav-item" data-page="final">🎯 Final Evaluation</a>
+          <a class="nav-item" data-page="reflection">⭐ Reflection</a>
+        </nav>
+        <button class="btn btn-logout" onclick="logout()">🚪 Keluar</button>
+      </aside>
+      <main class="main-content">
+        <header class="app-header">
+          <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+          <h2 id="pageTitle">Dashboard</h2>
+          <div class="header-user">
+            <span id="headerName">Nama Siswa</span>
+            <div class="avatar" id="headerAvatar">S</div>
+          </div>
+        </header>
+        <div id="content-dashboard" class="content-section">
+          <div class="welcome-card">
+            <h2>Halo, <span id="dashName">Detektif</span>! 👋</h2>
+            <p>Lanjutkan petualanganmu menyelidiki rahasia genetika.</p>
+            <div class="student-info-grid">
+              <div class="info-item"><span class="label">Nomor Absen</span><span id="dashAbsen" class="value">-</span></div>
+              <div class="info-item"><span class="label">Kelas</span><span id="dashKelas" class="value">-</span></div>
+              <div class="info-item"><span class="label">Progress</span><span id="dashProgress" class="value">0%</span></div>
+            </div>
+            <div class="progress-bar-wrap"><div id="overallProgressBar" class="progress-bar-fill" style="width:0%"></div></div>
+          </div>
+          <h3 class="section-title">🗺️ Peta Perjalanan</h3>
+          <div class="progress-map" id="progressMap"></div>
+          <h3 class="section-title">🏅 Pencapaian & Badge</h3>
+          <div class="badge-grid" id="badgeGrid"></div>
+          <h3 class="section-title">📜 Riwayat Aktivitas & Nilai</h3>
+          <div class="history-table-wrap">
+            <table class="data-table" id="historyTable">
+              <thead><tr><th>Aktivitas</th><th>Nilai</th><th>Status</th><th>Tanggal</th></tr></thead>
+              <tbody id="historyBody"><tr><td colspan="4" class="text-center">Belum ada aktivitas</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+        <div id="content-pretest" class="content-section hidden"><div class="quiz-container" id="pretestContainer"></div></div>
+        <div id="content-casefile" class="content-section hidden"><div id="casefileContainer"></div></div>
+        <div id="content-library" class="content-section hidden"><div id="libraryContainer"></div></div>
+        <div id="content-lab" class="content-section hidden">
+          <div class="lab-tabs">
+            <button class="tab-btn active" data-tab="mono" onclick="switchLabTab('mono')">🔬 Monohibrid</button>
+            <button class="tab-btn" data-tab="di" onclick="switchLabTab('di')">🧬 Dihibrid</button>
+          </div>
+          <div id="labMono" class="lab-panel"></div>
+          <div id="labDi" class="lab-panel hidden"></div>
+        </div>
+        <div id="content-mission1" class="content-section hidden"><div id="mission1Container"></div></div>
+        <div id="content-mission2" class="content-section hidden"><div id="mission2Container"></div></div>
+        <div id="content-report" class="content-section hidden"><div id="reportContainer"></div></div>
+        <div id="content-final" class="content-section hidden"><div class="quiz-container" id="finalContainer"></div></div>
+        <div id="content-reflection" class="content-section hidden"><div id="reflectionContainer"></div></div>
+      </main>
+    </div>
+  </section>
+
+  <!-- TEACHER DASHBOARD -->
+  <section id="page-teacher" class="page">
+    <div class="teacher-container">
+      <header class="teacher-header">
+        <h1>👨‍🏫 Dashboard Guru — GENEVERSE</h1>
+        <button class="btn btn-outline btn-sm" onclick="goToPage('home')">← Keluar</button>
+      </header>
+      <div id="teacherLogin" class="teacher-login-card">
+        <h2>🔐 Login Guru</h2>
+        <div class="form-group"><label>Username</label><input type="text" id="teacherUser" class="form-control" placeholder="Masukkan username" /></div>
+        <div class="form-group"><label>Password</label><input type="password" id="teacherPass" class="form-control" placeholder="Masukkan password" /></div>
+        <button class="btn btn-primary btn-block" onclick="teacherLogin()">Login</button>
+        <p id="teacherLoginMsg" class="error-text"></p>
+      </div>
+      <div id="teacherPanel" class="hidden">
+        <div class="teacher-stats" id="teacherStats"></div>
+        <div class="teacher-toolbar">
+          <input type="text" id="teacherSearch" class="form-control" placeholder="🔍 Cari nama atau nomor absen..." oninput="filterTeacherTable()" />
+          <button class="btn btn-primary" onclick="refreshTeacherData()">🔄 Refresh Data</button>
+          <button class="btn btn-success" onclick="exportToExcel()">📥 Unduh Excel</button>
+        </div>
+        <div class="teacher-table-wrap">
+          <table class="data-table" id="teacherTable">
+            <thead><tr><th>No</th><th>Nama</th><th>Absen</th><th>Kelas</th><th>Pre-Test</th><th>Mission 1</th><th>Kuis M1</th><th>Mission 2</th><th>Kuis M2</th><th>Final</th><th>Rata-rata</th></tr></thead>
+            <tbody id="teacherTableBody"></tbody>
+          </table>
+        </div>
+        <h3 class="section-title">📜 Riwayat Percobaan (Attempt History)</h3>
+        <div class="teacher-table-wrap">
+          <table class="data-table" id="historyTableTeacher">
+            <thead><tr><th>Timestamp</th><th>Nama</th><th>Aktivitas</th><th>Skor</th><th>Benar</th><th>Total</th></tr></thead>
+            <tbody id="historyBodyTeacher"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div id="teacherAccessDot" class="teacher-access-dot" onclick="goToPage('teacher')" title="Dashboard Guru"></div>
+
+  <script src="js/questions.js"></script>
+  <script src="js/simulations.js"></script>
+  <script src="js/missions.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
