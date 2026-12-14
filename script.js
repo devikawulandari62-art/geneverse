@@ -224,6 +224,23 @@ async function loadStudentDashboard() {
   } catch (e) { console.warn('Tidak dapat memuat dashboard:', e.message); }
 }
 
+/* ================= DASHBOARD (DESAIN LMS - TANPA EMOJI) ================= */
+const ICONS = {
+  clipboard: '<svg viewBox="0 0 24 24"><path d="M9 2h6a2 2 0 0 1 2 2v1h2a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2V4a2 2 0 0 1 2-2z"/><path d="M9 12h6M9 16h4"/></svg>',
+  folder: '<svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
+  book: '<svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>',
+  flask: '<svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3"/></svg>',
+  target: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg>',
+  check: '<svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>',
+  flag: '<svg viewBox="0 0 24 24"><path d="M4 22V4a2 2 0 0 1 2-2h9l-1.5 4L15 10H6"/></svg>',
+  star: '<svg viewBox="0 0 24 24"><polygon points="12 2 15.5 8.5 22.5 9.5 17.5 14.5 18.5 21.5 12 18 5.5 21.5 6.5 14.5 1.5 9.5 8.5 8.5 12 2"/></svg>',
+  home: '<svg viewBox="0 0 24 24"><path d="M3 12l9-9 9 9"/><path d="M5 10v10a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V10"/></svg>',
+  file: '<svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>',
+  chart: '<svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><rect x="7" y="12" width="3" height="6"/><rect x="12" y="8" width="3" height="10"/><rect x="17" y="5" width="3" height="13"/></svg>',
+  award: '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="6"/><path d="M8.5 13.5L7 22l5-3 5 3-1.5-8.5"/></svg>',
+  play: '<svg viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>'
+};
+
 function renderDashboard() {
   if (!STATE.student) { goToPage('login'); return; }
   document.getElementById('dashName').textContent = STATE.student.name;
@@ -238,41 +255,109 @@ function renderDashboard() {
   document.getElementById('dashProgress').textContent = pct + '%';
   document.getElementById('overallProgressBar').style.width = pct + '%';
 
+  // ===== Kartu Statistik Atas (gaya LMS) =====
+  const totalActivities = activities.length;
+  const avgScore = activities
+    .map(a => STATE.progress[a])
+    .filter(v => typeof v === 'number');
+  const avg = avgScore.length
+    ? Math.round(avgScore.reduce((a,b)=>a+b,0)/avgScore.length)
+    : 0;
+
+  const statsHtml = `
+    <div class="dash-stats-grid">
+      <div class="dash-stat">
+        <div class="dash-stat-top">
+          <div class="icon-box orange">${ICONS.clipboard}</div>
+          <span class="dash-stat-badge orange">${pct}%</span>
+        </div>
+        <div class="dash-stat-val">${done}/${totalActivities}</div>
+        <div class="dash-stat-label">Aktivitas Dikerjakan</div>
+        <div class="dash-stat-bar">
+          <div class="dash-stat-bar-fill" style="width:${pct}%;background:#F59E0B"></div>
+        </div>
+      </div>
+
+      <div class="dash-stat">
+        <div class="dash-stat-top">
+          <div class="icon-box green">${ICONS.chart}</div>
+          <span class="dash-stat-badge green">${avg}</span>
+        </div>
+        <div class="dash-stat-val">${avg}</div>
+        <div class="dash-stat-label">Rata-rata Nilai</div>
+        <div class="dash-stat-bar">
+          <div class="dash-stat-bar-fill" style="width:${avg}%;background:#10B981"></div>
+        </div>
+      </div>
+
+      <div class="dash-stat">
+        <div class="dash-stat-top">
+          <div class="icon-box blue">${ICONS.award}</div>
+          <span class="dash-stat-badge blue">${STATE.badges.length}</span>
+        </div>
+        <div class="dash-stat-val">${STATE.badges.length}</div>
+        <div class="dash-stat-label">Badge Diperoleh</div>
+      </div>
+
+      <div class="dash-stat">
+        <div class="dash-stat-top">
+          <div class="icon-box purple">${ICONS.star}</div>
+          <span class="dash-stat-badge purple">Detektif</span>
+        </div>
+        <div class="dash-stat-val">${STATE.student.kelas}</div>
+        <div class="dash-stat-label">Kelas Aktif</div>
+      </div>
+    </div>`;
+
+  // ===== Progress Map (tanpa emoji, ikon SVG) =====
   const mapDef = [
-    { key:'pretest', icon:'📝', label:'Pre-Test', target:'pretest' },
-    { key:'casefile', icon:'📁', label:'Case File', target:'casefile' },
-    { key:'library', icon:'📚', label:'Library', target:'library' },
-    { key:'lab', icon:'🧪', label:'Lab', target:'lab' },
-    { key:'mission1', icon:'🎮', label:'Mission 1', target:'mission1' },
-    { key:'quiz_mendel1', icon:'✅', label:'Kuis M1', target:'library' },
-    { key:'mission2', icon:'🎯', label:'Mission 2', target:'mission2' },
-    { key:'quiz_mendel2', icon:'✅', label:'Kuis M2', target:'library' },
-    { key:'final', icon:'🏁', label:'Final', target:'final' },
-    { key:'reflection', icon:'⭐', label:'Reflection', target:'reflection' }
+    { key:'pretest',      icon:ICONS.clipboard, color:'orange', label:'Pre-Test',      sub:'Tes diagnostik awal',  target:'pretest' },
+    { key:'casefile',     icon:ICONS.folder,    color:'blue',   label:'Case File',     sub:'Berkas kasus',         target:'casefile' },
+    { key:'library',      icon:ICONS.book,      color:'green',  label:'Library',       sub:'Materi Hukum Mendel',  target:'library' },
+    { key:'lab',          icon:ICONS.flask,     color:'teal',   label:'Lab',           sub:'Simulasi Punnett',     target:'lab' },
+    { key:'mission1',     icon:ICONS.target,    color:'purple', label:'Mission 1',     sub:'Monohibrid',           target:'mission1' },
+    { key:'quiz_mendel1', icon:ICONS.check,     color:'green',  label:'Kuis M1',       sub:'Uji Mendel I',         target:'library' },
+    { key:'mission2',     icon:ICONS.target,    color:'pink',   label:'Mission 2',     sub:'Dihibrid',             target:'mission2' },
+    { key:'quiz_mendel2', icon:ICONS.check,     color:'green',  label:'Kuis M2',       sub:'Uji Mendel II',        target:'library' },
+    { key:'final',        icon:ICONS.flag,      color:'red',    label:'Final Test',    sub:'20 soal evaluasi',     target:'final' },
+    { key:'reflection',   icon:ICONS.star,      color:'yellow', label:'Reflection',    sub:'Refleksi & badge',     target:'reflection' }
   ];
+
   document.getElementById('progressMap').innerHTML = mapDef.map(m => {
     const isDone = STATE.progress[m.key] !== undefined;
-    return `<div class="map-node ${isDone?'done':''}" onclick="goToPage('${m.target}')">
-      <div class="node-icon">${m.icon}</div>
-      <div class="node-label">${m.label}</div>
-    </div>`;
+    const score = STATE.progress[m.key];
+    return `
+      <div class="map-node ${isDone?'done':''}" onclick="goToPage('${m.target}')">
+        <div class="map-top">
+          <div class="icon-box ${m.color}">${m.icon}</div>
+          <span class="map-badge ${isDone?'done':'todo'}">${isDone ? (score + '%') : 'Belum'}</span>
+        </div>
+        <div>
+          <div class="node-label">${m.label}</div>
+          <div class="node-sub">${m.sub}</div>
+        </div>
+        <div class="map-bar"><div class="map-bar-fill"></div></div>
+      </div>`;
   }).join('');
 
+  // ===== Badge Grid =====
   const badgeDef = [
-    { key:'beginner', icon:'🕵️', name:'Beginner Detective', desc:'Menyelesaikan Pre-Test' },
-    { key:'explorer', icon:'🧬', name:'Gene Explorer', desc:'Mission 1 ≥ 70' },
-    { key:'investigator', icon:'🔬', name:'Genetic Investigator', desc:'Mission 2 ≥ 70' },
-    { key:'master', icon:'🏆', name:'Master Genetic Detective', desc:'Final ≥ 75' }
+    { key:'beginner',     icon:'award',  name:'Beginner Detective',      desc:'Menyelesaikan Pre-Test' },
+    { key:'explorer',     icon:'flask',  name:'Gene Explorer',           desc:'Mission 1 ≥ 70' },
+    { key:'investigator', icon:'target', name:'Genetic Investigator',    desc:'Mission 2 ≥ 70' },
+    { key:'master',       icon:'star',   name:'Master Genetic Detective',desc:'Final ≥ 75' }
   ];
   document.getElementById('badgeGrid').innerHTML = badgeDef.map(b => {
     const earned = STATE.badges.includes(b.key);
-    return `<div class="badge-card ${earned?'earned':''}">
-      <div class="badge-icon">${b.icon}</div>
-      <div class="badge-name">${b.name}</div>
-      <div class="badge-desc">${b.desc}</div>
-    </div>`;
+    return `
+      <div class="badge-card ${earned?'earned':''}">
+        <div class="icon-box ${earned?'yellow':'purple'}" style="margin:0 auto 10px;">${ICONS[b.icon]}</div>
+        <div class="badge-name">${b.name}</div>
+        <div class="badge-desc">${b.desc}</div>
+      </div>`;
   }).join('');
 
+  // ===== Tabel Riwayat =====
   const tbody = document.getElementById('historyBody');
   if (!STATE.history.length) {
     tbody.innerHTML = '<tr><td colspan="4" class="text-center">Belum ada aktivitas</td></tr>';
@@ -284,6 +369,15 @@ function renderDashboard() {
         <td>${h.status || 'Selesai'}</td>
         <td>${h.timestamp ? new Date(h.timestamp).toLocaleString('id-ID') : '-'}</td>
       </tr>`).join('');
+  }
+
+  // Sisipkan kartu statistik di atas Peta Perjalanan
+  const dashContent = document.getElementById('content-dashboard');
+  const oldStats = dashContent.querySelector('.dash-stats-grid');
+  if (oldStats) oldStats.remove();
+  const mapTitle = dashContent.querySelector('.section-title');
+  if (mapTitle) {
+    mapTitle.insertAdjacentHTML('beforebegin', statsHtml);
   }
 }
 
