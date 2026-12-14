@@ -613,156 +613,375 @@ function doDiSim() {
     <p><i>Catatan ilmiah:</i> Rasio 9:3:3:1 berlaku pada dominansi penuh dan asortasi bebas.</p>`;
 }
 
-/* ================= MISSIONS ================= */
+/* ================= MISSIONS: GAME INTERAKTIF ================= */
+
+/* State game */
+const GAME = {
+  mission: 'mission1',
+  level: 'easy',
+  mother: '',
+  trials: 0,
+  offspring: [],
+  solved: false
+};
+
 function renderMission1() {
-  const c = document.getElementById('mission1Container');
-  if (!c) return;
-  if (STATE.progress.mission1 !== undefined) {
-    c.innerHTML = `<div class="quiz-result">
-      <h2>✅ Mission 1 Selesai</h2>
-      <div class="score-big">${STATE.progress.mission1}</div>
-      <button class="btn btn-primary" onclick="startMission1()">Ulangi Misi</button>
-    </div>`;
-    return;
-  }
-  startMission1();
-}
-
-function startMission1() { STATE.mission1Step = 0; STATE.mission1Answers = {}; renderMission1Step(); }
-
-function renderMission1Step() {
-  const c = document.getElementById('mission1Container');
-  const step = MISSION_1_STEPS[STATE.mission1Step];
-  const total = MISSION_1_STEPS.length;
-  c.innerHTML = `
-    <div class="quiz-container">
-      <div class="quiz-header"><span class="quiz-progress-text">Langkah ${step.step} / ${total}</span></div>
-      <div class="quiz-progress-bar"><div style="width:${(STATE.mission1Step/total)*100}%"></div></div>
-      <div class="quiz-question">${step.question}</div>
-      <div class="form-group"><input type="text" id="m1Input" class="form-control" placeholder="Tulis jawabanmu..." /></div>
-      <div id="m1Feedback"></div>
-      <div class="quiz-nav" style="margin-top:16px">
-        <button class="btn btn-outline" onclick="showM1Hint()">💡 Petunjuk</button>
-        <button class="btn btn-primary" onclick="checkM1Answer()">Periksa Jawaban</button>
-      </div>
-    </div>`;
-}
-
-function showM1Hint() { showModal('💡 Petunjuk', `<p>${MISSION_1_STEPS[STATE.mission1Step].hint}</p>`); }
-function normalizeText(s) { return (s || '').toLowerCase().replace(/[.,]/g,'').replace(/\s+/g,' ').trim(); }
-
-function checkM1Answer() {
-  const val = document.getElementById('m1Input').value;
-  const step = MISSION_1_STEPS[STATE.mission1Step];
-  const norm = normalizeText(val);
-  const isCorrect = step.correct.some(c => normalizeText(c) === norm || norm.includes(normalizeText(c)));
-  const fb = document.getElementById('m1Feedback');
-  if (isCorrect) {
-    fb.innerHTML = `<p class="feedback-correct">✅ Benar! ${step.pembahasan}</p>`;
-    STATE.mission1Answers[step.step] = true;
-    if (STATE.mission1Step < MISSION_1_STEPS.length - 1) {
-      setTimeout(() => { STATE.mission1Step++; renderMission1Step(); }, 1500);
-    } else {
-      setTimeout(() => finishMission1(), 1500);
-    }
-  } else {
-    fb.innerHTML = `<p class="feedback-wrong">❌ Belum tepat. Petunjuk: ${step.hint}</p>`;
-    STATE.mission1Answers[step.step] = false;
-  }
-}
-
-async function finishMission1() {
-  const correct = Object.values(STATE.mission1Answers).filter(Boolean).length;
-  const total = MISSION_1_STEPS.length;
-  const score = Math.round((correct/total)*100);
-  try {
-    const res = await apiPost({
-      action: 'submitAnswers', studentId: STATE.student.id,
-      activity: 'mission1', answers: { correct, total }
-    });
-    if (res.status === 'ok') {
-      STATE.progress.mission1 = score;
-      STATE.badges = res.data.badges || STATE.badges;
-      showToast(`Mission 1 selesai! Nilai: ${score}`, 'success');
-      await loadStudentDashboard();
-      renderMission1();
-    }
-  } catch (e) { showToast('Gagal menyimpan: ' + e.message, 'error'); }
+  GAME.mission = 'mission1';
+  renderMissionGame();
 }
 
 function renderMission2() {
-  const c = document.getElementById('mission2Container');
+  GAME.mission = 'mission2';
+  renderMissionGame();
+}
+
+function renderMissionGame() {
+  const cfg = window.MISSION_DATA[GAME.mission];
+  const lvl = cfg.levels[GAME.level];
+  const containerId = GAME.mission === 'mission1' ? 'mission1Container' : 'mission2Container';
+  const c = document.getElementById(containerId);
   if (!c) return;
-  if (STATE.progress.mission2 !== undefined) {
-    c.innerHTML = `<div class="quiz-result">
-      <h2>✅ Mission 2 Selesai</h2>
-      <div class="score-big">${STATE.progress.mission2}</div>
-      <button class="btn btn-primary" onclick="startMission2()">Ulangi Misi</button>
-    </div>`;
+
+  // Cek apakah sudah selesai sebelumnya
+  if (STATE.progress[GAME.mission] !== undefined && !GAME.solved) {
+    c.innerHTML = `
+      <div class="quiz-result">
+        <h2>✅ ${cfg.title} — Selesai</h2>
+        <div class="score-big">${STATE.progress[GAME.mission]}</div>
+        <p>Skor misi kamu tersimpan di Google Sheets.</p>
+        <button class="btn btn-primary" onclick="resetMissionGame()">🔄 Main Lagi</button>
+      </div>`;
     return;
   }
-  startMission2();
-}
 
-function startMission2() { STATE.mission2Step = 0; STATE.mission2Answers = {}; renderMission2Step(); }
+  const motherOptions = lvl.allowedMother.map(g =>
+    `<option value="${g}" ${GAME.mother === g ? 'selected' : ''}>${g}</option>`
+  ).join('');
 
-function renderMission2Step() {
-  const c = document.getElementById('mission2Container');
-  const step = MISSION_2_STEPS[STATE.mission2Step];
-  const total = MISSION_2_STEPS.length;
   c.innerHTML = `
-    <div class="quiz-container">
-      <div class="quiz-header"><span class="quiz-progress-text">Langkah ${step.step} / ${total}</span></div>
-      <div class="quiz-progress-bar"><div style="width:${(STATE.mission2Step/total)*100}%"></div></div>
-      <div class="quiz-question">${step.question}</div>
-      <div class="form-group"><input type="text" id="m2Input" class="form-control" placeholder="Tulis jawabanmu..." /></div>
-      <div id="m2Feedback"></div>
-      <div class="quiz-nav" style="margin-top:16px">
-        <button class="btn btn-outline" onclick="showM2Hint()">💡 Petunjuk</button>
-        <button class="btn btn-primary" onclick="checkM2Answer()">Periksa Jawaban</button>
+    <div class="mg-wrap">
+      <div class="mg-header">
+        <h3>${cfg.title}</h3>
+        <p>${cfg.subtitle}</p>
+      </div>
+
+      <!-- Level Selector -->
+      <div class="mg-levels">
+        <button class="mg-lvl-btn ${GAME.level === 'easy' ? 'active' : ''}"
+          onclick="setMissionLevel('easy')">🟢 Mudah</button>
+        <button class="mg-lvl-btn ${GAME.level === 'hard' ? 'active' : ''}"
+          onclick="setMissionLevel('hard')">🔴 Sulit</button>
+      </div>
+      <p class="mg-desc">${lvl.desc}</p>
+
+      <div class="mg-layout">
+        <!-- Panel Kiri: Pilihan Alel Ibu + Karakter -->
+        <div class="mg-left-panel">
+          <div class="mg-allele-box">
+            <div class="mg-box-title">Pilih Alel Ibu</div>
+            <div class="form-group">
+              <label>Genotipe Ibu</label>
+              <select id="mgMotherSelect" class="form-control" onchange="GAME.mother=this.value; renderMissionGame();">
+                <option value="">-- Pilih --</option>
+                ${motherOptions}
+              </select>
+            </div>
+            ${cfg.type === 'mono' ? `
+              <div class="mg-allele-hint">Alel:
+                <span class="allele-chip dom">F = Furry</span>
+                <span class="allele-chip rec">f = Smooth</span>
+              </div>` : `
+              <div class="mg-allele-hint">
+                <span class="allele-chip dom">F = Furry</span>
+                <span class="allele-chip rec">f = Smooth</span><br>
+                <span class="allele-chip dom">H = Horns</span>
+                <span class="allele-chip rec">h = No Horns</span>
+              </div>`}
+          </div>
+
+          <div class="mg-char-grid">
+            <div class="mg-char-card father">
+              <div class="mg-char-label">👨 Ayah</div>
+              <div class="mg-monster">${renderMonsterSvg(lvl.fatherGenotype)}</div>
+              <div class="mg-geno">${lvl.fatherGenotype}</div>
+            </div>
+            <div class="mg-char-card mother">
+              <div class="mg-char-label">👩 Ibu</div>
+              <div class="mg-monster">${GAME.mother ? renderMonsterSvg(GAME.mother) : '<div class="mg-monster-unknown">?</div>'}</div>
+              <div class="mg-geno">${GAME.mother || '?'}</div>
+            </div>
+          </div>
+
+          <button class="btn mg-run-btn" onclick="runMissionTrial()">▶ RUN TRIAL</button>
+        </div>
+
+        <!-- Panel Kanan: Offspring -->
+        <div class="mg-offspring-panel">
+          <div class="mg-box-title">👶 Offspring (Keturunan)</div>
+          <div id="mgOffspringGrid" class="mg-offspring-grid"></div>
+          <div id="mgOffspringStats" class="mg-offspring-stats"></div>
+        </div>
+      </div>
+
+      <!-- Panel Bawah: Punnett Square -->
+      <div class="mg-punnett-panel">
+        <div class="mg-box-title">📐 Punnett Square</div>
+        <div id="mgPunnett" class="mg-punnett-wrap"></div>
+      </div>
+
+      <!-- Feedback -->
+      <div id="mgFeedback" class="mg-feedback"></div>
+
+      <div class="mg-footer-buttons">
+        <button class="btn btn-outline" onclick="showMissionHint()">💡 Petunjuk</button>
+        <button class="btn btn-outline" onclick="resetMissionGame()">🔄 Ulangi</button>
       </div>
     </div>`;
+
+  // Render offspring kosong / hasil lama
+  renderOffspringPlaceholder(cfg);
+  renderEmptyPunnett(cfg, lvl);
 }
 
-function showM2Hint() { showModal('💡 Petunjuk', `<p>${MISSION_2_STEPS[STATE.mission2Step].hint}</p>`); }
+/* ================= LEVEL & RESET ================= */
+function setMissionLevel(lvl) {
+  GAME.level = lvl;
+  GAME.mother = '';
+  GAME.trials = 0;
+  GAME.offspring = [];
+  GAME.solved = false;
+  renderMissionGame();
+}
 
-function checkM2Answer() {
-  const val = document.getElementById('m2Input').value;
-  const step = MISSION_2_STEPS[STATE.mission2Step];
-  const norm = normalizeText(val);
-  const isCorrect = step.correct.some(c => normalizeText(c) === norm || norm.includes(normalizeText(c)));
-  const fb = document.getElementById('m2Feedback');
-  if (isCorrect) {
-    fb.innerHTML = `<p class="feedback-correct">✅ Benar! ${step.pembahasan}</p>`;
-    STATE.mission2Answers[step.step] = true;
-    if (STATE.mission2Step < MISSION_2_STEPS.length - 1) {
-      setTimeout(() => { STATE.mission2Step++; renderMission2Step(); }, 1500);
-    } else {
-      setTimeout(() => finishMission2(), 1500);
-    }
+function resetMissionGame() {
+  GAME.mother = '';
+  GAME.trials = 0;
+  GAME.offspring = [];
+  GAME.solved = false;
+  renderMissionGame();
+}
+
+/* ================= TAMPILAN MONSTER SVG ================= */
+function renderMonsterSvg(genotype) {
+  const furry = genotype ? genotype.includes('F') : false;
+  const horns = genotype ? genotype.includes('H') : false;
+  // Warna bulu
+  const furColor = furry ? '#F97316' : '#60A5FA';
+  const bodyColor = furry ? '#FB923C' : '#93C5FD';
+  const spikeColor = horns ? '#FACC15' : 'transparent';
+  const hornSvg = horns ? `
+    <polygon points="35,25 42,5 49,25" fill="${spikeColor}" stroke="#78350F" stroke-width="2"/>
+    <polygon points="71,25 78,5 85,25" fill="${spikeColor}" stroke="#78350F" stroke-width="2"/>
+  ` : '';
+  const furSpikes = furry ? `
+    <polygon points="20,55 10,48 24,42" fill="${bodyColor}"/>
+    <polygon points="100,55 110,48 96,42" fill="${bodyColor}"/>
+    <polygon points="25,80 12,78 26,72" fill="${bodyColor}"/>
+    <polygon points="95,80 108,78 94,72" fill="${bodyColor}"/>
+  ` : '';
+  return `
+    <svg viewBox="0 0 120 110" class="monster-svg">
+      ${furSpikes}
+      ${hornSvg}
+      <ellipse cx="60" cy="70" rx="34" ry="28" fill="${bodyColor}" stroke="${furColor}" stroke-width="3"/>
+      <circle cx="60" cy="42" r="24" fill="${bodyColor}" stroke="${furColor}" stroke-width="3"/>
+      <circle cx="52" cy="40" r="4" fill="#1F2937"/>
+      <circle cx="68" cy="40" r="4" fill="#1F2937"/>
+      <circle cx="53" cy="39" r="1.5" fill="#fff"/>
+      <circle cx="69" cy="39" r="1.5" fill="#fff"/>
+      <path d="M54 52 Q60 58 66 52" stroke="#1F2937" stroke-width="2" fill="none" stroke-linecap="round"/>
+      ${furry ? `<path d="M45 28 L50 18 L55 28 M65 28 L70 18 L75 28" stroke="${furColor}" stroke-width="2" fill="none"/>` : ''}
+    </svg>`;
+}
+
+/* ================= PLACEHOLDER & EMPTY PUNNETT ================= */
+function renderOffspringPlaceholder(cfg) {
+  const grid = document.getElementById('mgOffspringGrid');
+  const stats = document.getElementById('mgOffspringStats');
+  if (!grid) return;
+  const count = cfg.type === 'mono' ? 4 : 8;
+  let html = '';
+  for (let i = 0; i < count; i++) {
+    html += `<div class="mg-offspring-card unknown"><div class="mg-monster-unknown">?</div></div>`;
+  }
+  grid.innerHTML = html;
+  if (stats) stats.innerHTML = '<span class="mg-stat-placeholder">Klik RUN TRIAL untuk melihat keturunan</span>';
+}
+
+function renderEmptyPunnett(cfg, lvl) {
+  const wrap = document.getElementById('mgPunnett');
+  if (!wrap) return;
+  if (cfg.type === 'mono') {
+    const gF = MissionGame.gametesMono(lvl.fatherGenotype);
+    const gM = GAME.mother ? MissionGame.gametesMono(GAME.mother) : ['?', '?'];
+    wrap.innerHTML = `
+      <div class="punnett-duo">
+        <div class="punnett-block blue">
+          <div class="punnett-title">Ayah × Ibu</div>
+          <table class="punnett-table mg-table">
+            <tr><th></th>${gM.map(g=>`<th>${g}</th>`).join('')}</tr>
+            ${gF.map(f=>`<tr><th>${f}</th>${gM.map(()=>'<td>?</td>').join('')}</tr>`).join('')}
+          </table>
+        </div>
+      </div>`;
   } else {
-    fb.innerHTML = `<p class="feedback-wrong">❌ Belum tepat. Petunjuk: ${step.hint}</p>`;
-    STATE.mission2Answers[step.step] = false;
+    const gF = MissionGame.gametesDi(lvl.fatherGenotype);
+    const gM = GAME.mother ? MissionGame.gametesDi(GAME.mother) : ['?','?','?','?'];
+    const gF2 = MissionGame.gametesDi(lvl.fatherGenotype);
+    const gM2 = GAME.mother ? MissionGame.gametesDi(GAME.mother) : ['?','?','?','?'];
+    wrap.innerHTML = `
+      <div class="punnett-trio">
+        <div class="punnett-block blue">
+          <div class="punnett-title">Sifat 1: Furry (F/f)</div>
+          <table class="punnett-table mg-table">
+            <tr><th></th>${gM2.map(g=>`<th>${g[0]}</th>`).join('')}</tr>
+            ${gF2.map(f=>`<tr><th>${f[0]}</th>${gM2.map(()=>'<td>?</td>').join('')}</tr>`).join('')}
+          </table>
+        </div>
+        <div class="punnett-block green">
+          <div class="punnett-title">Sifat 2: Horns (H/h)</div>
+          <table class="punnett-table mg-table">
+            <tr><th></th>${gM2.map(g=>`<th>${g[1]}</th>`).join('')}</tr>
+            ${gF2.map(f=>`<tr><th>${f[1]}</th>${gM2.map(()=>'<td>?</td>').join('')}</tr>`).join('')}
+          </table>
+        </div>
+      </div>`;
   }
 }
 
-async function finishMission2() {
-  const correct = Object.values(STATE.mission2Answers).filter(Boolean).length;
-  const total = MISSION_2_STEPS.length;
-  const score = Math.round((correct/total)*100);
+/* ================= RUN TRIAL ================= */
+function runMissionTrial() {
+  if (!GAME.mother) {
+    showToast('Pilih alel Ibu terlebih dahulu!', 'warning');
+    return;
+  }
+  const cfg = window.MISSION_DATA[GAME.mission];
+  const lvl = cfg.levels[GAME.level];
+  const fb = document.getElementById('mgFeedback');
+  GAME.trials++;
+
+  let offspring = [];
+  if (cfg.type === 'mono') {
+    offspring = MissionGame.crossMono(lvl.fatherGenotype, GAME.mother);
+  } else {
+    offspring = MissionGame.crossDi(lvl.fatherGenotype, GAME.mother);
+  }
+  GAME.offspring = offspring;
+
+  // Tampilkan offspring
+  const grid = document.getElementById('mgOffspringGrid');
+  grid.innerHTML = offspring.slice(0, 16).map(o => `
+    <div class="mg-offspring-card" title="${o.genotype}">
+      <div class="mg-offspring-monster">${renderMonsterSvg(o.genotype)}</div>
+      <div class="mg-offspring-geno">${o.genotype}</div>
+    </div>`).join('');
+
+  // Tampilkan statistik
+  const counts = MissionGame.countPhenotypes(offspring);
+  const total = offspring.length;
+  document.getElementById('mgOffspringStats').innerHTML = Object.entries(counts).map(([k,v]) =>
+    `<span class="mg-stat-chip">${k}: <b>${v}/${total}</b></span>`
+  ).join('');
+
+  // Tampilkan Punnett Square terisi
+  renderFilledPunnett(cfg, lvl);
+
+  // Cek apakah jawaban optimal
+  const isCorrect = (GAME.mother === lvl.optimalMother);
+  GAME.solved = isCorrect;
+
+  if (isCorrect) {
+    fb.innerHTML = `<div class="mg-feedback-box success">
+      ✅ <b>Hebat, Detektif!</b> ${lvl.rule}<br>
+      ${lvl.hint}
+    </div>`;
+    // Kirim skor ke Google Sheets
+    submitMissionScore();
+  } else {
+    fb.innerHTML = `<div class="mg-feedback-box warn">
+      ❌ Belum tepat. Coba pilih genotipe Ibu yang lain!<br>
+      💡 Petunjuk: ${lvl.hint}
+    </div>`;
+  }
+}
+
+/* ================= PUNNETT TERISI ================= */
+function renderFilledPunnett(cfg, lvl) {
+  const wrap = document.getElementById('mgPunnett');
+  if (!wrap) return;
+
+  if (cfg.type === 'mono') {
+    const gF = MissionGame.gametesMono(lvl.fatherGenotype);
+    const gM = MissionGame.gametesMono(GAME.mother);
+    wrap.innerHTML = `
+      <div class="punnett-duo">
+        <div class="punnett-block blue">
+          <div class="punnett-title">Punnett Square — ${lvl.fatherGenotype} × ${GAME.mother}</div>
+          <table class="punnett-table mg-table">
+            <tr><th>👨\\👩</th>${gM.map(g=>`<th>${g}</th>`).join('')}</tr>
+            ${gF.map(f=>`<tr><th>${f}</th>${gM.map(m=>{
+              const pair = [f,m].sort().join('');
+              const cls = pair.includes('F') ? 'cell-dom' : 'cell-rec';
+              return `<td class="${cls}">${pair}</td>`;
+            }).join('')}</tr>`).join('')}
+          </table>
+        </div>
+      </div>`;
+  } else {
+    const gF = MissionGame.gametesDi(lvl.fatherGenotype);
+    const gM = MissionGame.gametesDi(GAME.mother);
+    // 4x4 Punnett penuh
+    let rows = '';
+    gF.forEach((f, i) => {
+      rows += `<tr><th>${f}</th>`;
+      gM.forEach(m => {
+        const g1 = [f[0], m[0]].sort().join('');
+        const g2 = [f[1], m[1]].sort().join('');
+        const genotype = g1 + g2;
+        const furry = g1.includes('F');
+        const horns = g2.includes('H');
+        const cls = furry && horns ? 'cell-dom' : (!furry && !horns ? 'cell-rec' : 'cell-hetero');
+        rows += `<td class="${cls}">${genotype}</td>`;
+      });
+      rows += '</tr>';
+    });
+    wrap.innerHTML = `
+      <div class="punnett-block full">
+        <div class="punnett-title">Punnett Square 4×4 — ${lvl.fatherGenotype} × ${GAME.mother}</div>
+        <div class="punnett-scroll">
+          <table class="punnett-table mg-table">
+            <tr><th>👨\\👩</th>${gM.map(g=>`<th>${g}</th>`).join('')}</tr>
+            ${rows}
+          </table>
+        </div>
+      </div>`;
+  }
+}
+
+/* ================= HINT & SUBMIT ================= */
+function showMissionHint() {
+  const cfg = window.MISSION_DATA[GAME.mission];
+  const lvl = cfg.levels[GAME.level];
+  showModal('💡 Petunjuk', `<p>${lvl.hint}</p><p><b>Aturan:</b> ${lvl.rule}</p>`);
+}
+
+async function submitMissionScore() {
   try {
     const res = await apiPost({
-      action: 'submitAnswers', studentId: STATE.student.id,
-      activity: 'mission2', answers: { correct, total }
+      action: 'submitAnswers',
+      studentId: STATE.student.id,
+      activity: GAME.mission,
+      answers: { correct: 1, total: 1 }
     });
     if (res.status === 'ok') {
-      STATE.progress.mission2 = score;
+      STATE.progress[GAME.mission] = 100;
       STATE.badges = res.data.badges || STATE.badges;
-      showToast(`Mission 2 selesai! Nilai: ${score}`, 'success');
+      showToast(`${GAME.mission === 'mission1' ? 'Mission 1' : 'Mission 2'} berhasil! Skor 100`, 'success');
       await loadStudentDashboard();
-      renderMission2();
     }
-  } catch (e) { showToast('Gagal menyimpan: ' + e.message, 'error'); }
+  } catch (e) {
+    console.warn('Gagal submit skor misi:', e.message);
+  }
 }
 
 /* ================= REPORT ================= */
