@@ -435,3 +435,103 @@ input, select, textarea { font-family: inherit; }
   .app-header h2 { font-size: 1.15rem; }
   .mg-explain-grid { grid-template-columns: 1fr; }
 }
+
+/* ============ JAWAB PERTANYAAN CASE FILE (LOKAL) ============ */
+.mg-casefile-answer-btn {
+  width: 100%;
+  background: linear-gradient(135deg, #F59E0B, #D97706);
+  color: #fff; font-weight: 800; font-size: 0.95rem;
+  padding: 14px; border-radius: 10px; margin-top: 10px;
+  box-shadow: 0 6px 18px rgba(245,158,11,0.4);
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  letter-spacing: .3px;
+}
+.mg-casefile-answer-btn:hover { transform: translateY(-2px); }
+
+.cf-answer-wrap {
+  background: #fff;
+  border-radius: var(--radius);
+  padding: 24px;
+  box-shadow: var(--shadow);
+  border-top: 5px solid #F59E0B;
+}
+.cf-answer-header {
+  display: flex; align-items: center; gap: 12px; margin-bottom: 16px;
+}
+.cf-answer-header h3 { color: #B45309; margin: 0; font-size: 1.1rem; }
+.cf-answer-header .cf-badge {
+  background: #FEF3C7; color: #92400E; font-size: .72rem;
+  font-weight: 700; padding: 4px 10px; border-radius: 999px;
+}
+.cf-answer-desc {
+  font-size: .88rem; color: var(--text-light);
+  margin-bottom: 18px; line-height: 1.6;
+}
+.cf-question-block {
+  background: #FFFBEB;
+  border-left: 4px solid #F59E0B;
+  border-radius: 10px;
+  padding: 14px 16px;
+  margin-bottom: 14px;
+}
+.cf-question-block label {
+  display: block; font-weight: 700; color: #78350F;
+  font-size: .88rem; margin-bottom: 8px;
+}
+.cf-question-block textarea {
+  width: 100%; min-height: 64px;
+  padding: 10px 12px; border-radius: 8px;
+  border: 2px solid #FDE68A; font-size: .88rem;
+  font-family: inherit; resize: vertical;
+  background: #fff;
+}
+.cf-question-block textarea:focus {
+  outline: none; border-color: #F59E0B;
+  box-shadow: 0 0 0 3px rgba(245,158,11,0.15);
+}
+.cf-question-block .cf-hint-text {
+  font-size: .75rem; color: #92400E; margin-top: 6px;
+  font-style: italic;
+}
+.cf-question-block .cf-status {
+  display: inline-block; margin-top: 6px;
+  font-size: .78rem; font-weight: 700;
+  padding: 2px 8px; border-radius: 999px;
+}
+.cf-question-block .cf-status.ok { background: #DCFCE7; color: #166534; }
+.cf-question-block .cf-status.no { background: #FEE2E2; color: #991B1B; }
+
+.cf-answer-actions {
+  display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px;
+}
+.cf-answer-actions .btn { flex: 1; min-width: 140px; }
+
+.cf-answer-result {
+  margin-top: 16px; padding: 14px 18px;
+  border-radius: 12px; text-align: center;
+  font-weight: 700; font-size: .9rem;
+}
+.cf-answer-result.success {
+  background: #F0FDF4; border: 2px solid #10B981; color: #065F46;
+}
+.cf-answer-result.warn {
+  background: #FEF3C7; border: 2px solid #F59E0B; color: #92400E;
+}
+
+/* Tampilan jawaban Case File di Mission Report */
+.report-cf-block {
+  background: #FFFBEB;
+  border-left: 4px solid #F59E0B;
+  border-radius: 10px;
+  padding: 12px 16px;
+  margin-bottom: 10px;
+}
+.report-cf-block .cf-q {
+  font-weight: 700; color: #78350F; font-size: .85rem;
+  margin-bottom: 6px;
+}
+.report-cf-block .cf-a {
+  font-size: .86rem; color: var(--text);
+  white-space: pre-wrap; line-height: 1.55;
+}
+.report-cf-block .cf-a.empty { color: #9CA3AF; font-style: italic; }
