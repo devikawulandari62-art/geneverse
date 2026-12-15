@@ -1733,26 +1733,119 @@ async function showTeacherPanel(){
   document.getElementById('teacherPanel').classList.remove('hidden');
   await refreshTeacherData();
 }
-async function refreshTeacherData(){
+async function refreshTeacherData() {
   try {
-    const res = await apiGet({action:'getAllScores'});
-    if (res.status!=='ok') throw new Error(res.message);
-    const {scores,history,roster} = res.data;
+    const res = await apiGet({ action: 'getAllScores' });
+    if (res.status !== 'ok') throw new Error(res.message);
+    const { scores, history, roster } = res.data;
     const total = roster.length;
-    const done = scores.filter(s=>s.final!==null&&s.final!==undefined).length;
+    const done = scores.filter(s => s.final !== null && s.final !== undefined).length;
     const avg = scores.length ? Math.round(scores.reduce((a,s)=>a+(s.final||0),0)/scores.length) : 0;
     document.getElementById('teacherStats').innerHTML = `
       <div class="stat-card"><div class="stat-label">Total Siswa</div><div class="stat-value">${total}</div></div>
       <div class="stat-card" style="border-left-color:var(--success)"><div class="stat-label">Sudah Final</div><div class="stat-value">${done}</div></div>
       <div class="stat-card" style="border-left-color:var(--warning)"><div class="stat-label">Belum Final</div><div class="stat-value">${total-done}</div></div>
       <div class="stat-card" style="border-left-color:var(--accent)"><div class="stat-label">Rata-rata Final</div><div class="stat-value">${avg}</div></div>`;
+
+    const oldBar = document.getElementById('teacherGlobalActions');
+    if (oldBar) oldBar.remove();
+    const toolbar = document.querySelector('.teacher-toolbar');
+    if (toolbar) {
+      const bar = document.createElement('div');
+      bar.id = 'teacherGlobalActions';
+      bar.className = 'teacher-global-actions';
+      bar.innerHTML = `
+        <button class="btn btn-outline btn-sm" onclick="teacherResetAllConfirm()" style="color:#DC2626;border-color:#DC2626;">🔄 Reset SEMUA Siswa</button>
+        <button class="btn btn-outline btn-sm" onclick="teacherRefreshFromServer()">🔄 Muat Ulang Data</button>
+      `;
+      toolbar.parentNode.insertBefore(bar, toolbar);
+    }
+
     document.getElementById('teacherTableBody').innerHTML = scores.map((s,i)=>`
-      <tr><td>${i+1}</td><td>${s.name}</td><td>${s.absen}</td><td>${s.kelas}</td>
-      <td>${s.pretest??'-'}</td><td>${s.mission1??'-'}</td><td>${s.quiz_mendel1??'-'}</td>
-      <td>${s.mission2??'-'}</td><td>${s.quiz_mendel2??'-'}</td><td><b>${s.final??'-'}</b></td><td>${calcAvg(s)}</td></tr>`).join('');
+      <tr>
+        <td>${i+1}</td>
+        <td><b>${s.name}</b></td>
+        <td>${s.absen}</td>
+        <td>${s.kelas}</td>
+        <td>${s.pretest ?? '-'}</td>
+        <td>${s.mission1 ?? '-'}</td>
+        <td>${s.quiz_mendel1 ?? '-'}</td>
+        <td>${s.mission2 ?? '-'}</td>
+        <td>${s.quiz_mendel2 ?? '-'}</td>
+        <td><b>${s.final ?? '-'}</b></td>
+        <td>${calcAvg(s)}</td>
+        <td>
+          <button class="btn-reset-inline" onclick="openResetStudentModal('${s.studentId}','${s.name.replace(/'/g,'')}')" title="Reset nilai siswa ini">🔄</button>
+        </td>
+      </tr>`).join('');
+
     document.getElementById('historyBodyTeacher').innerHTML = history.slice(0,100).map(h=>`
       <tr><td>${new Date(h.timestamp).toLocaleString('id-ID')}</td><td>${h.name}</td><td>${h.activity}</td><td>${h.score}</td><td>${h.correct??'-'}</td><td>${h.total??'-'}</td></tr>`).join('');
   } catch(e){ showToast('Gagal memuat data: '+e.message,'error'); }
+}
+
+function teacherRefreshFromServer() {
+  refreshTeacherData();
+  showToast('Data dimuat ulang', 'info');
+}
+
+function openResetStudentModal(studentId, name) {
+  showModal(`🔄 Reset Nilai: ${name}`, `
+    <div style="font-size:.9rem;line-height:1.6;">
+      <p>Pilih aksi untuk <b>${name}</b>:</p>
+      <div style="background:#F0FDF4;border:2px solid #10B981;border-radius:10px;padding:14px;margin-bottom:10px;">
+        <h4 style="color:#065F46;margin-bottom:6px;font-size:.95rem;">🔄 Reset SEMUA Aktivitas</h4>
+        <p style="font-size:.82rem;color:#065F46;margin-bottom:8px;">Menghapus semua nilai siswa ini + seluruh riwayat. Siswa mulai dari nol.</p>
+        <button class="btn btn-primary btn-sm" onclick="teacherDoResetStudent('${studentId}','${name.replace(/'/g,'')}')">🔄 Reset Semua Aktivitas</button>
+      </div>
+      <div style="background:#FEF3C7;border:2px solid #F59E0B;border-radius:10px;padding:14px;margin-bottom:10px;">
+        <h4 style="color:#92400E;margin-bottom:6px;font-size:.95rem;">🗑️ Hapus Nilai Aktivitas Tertentu</h4>
+        <p style="font-size:.82rem;color:#92400E;margin-bottom:8px;">Hapus hanya nilai tertentu. Nilai lain tetap.</p>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn btn-sm" onclick="teacherDeleteActivity('${studentId}','${name.replace(/'/g,'')}','pretest')" style="background:#F59E0B;color:#fff;">Pre-Test</button>
+          <button class="btn btn-sm" onclick="teacherDeleteActivity('${studentId}','${name.replace(/'/g,'')}','mission1')" style="background:#F59E0B;color:#fff;">Mission 1</button>
+          <button class="btn btn-sm" onclick="teacherDeleteActivity('${studentId}','${name.replace(/'/g,'')}','quiz_mendel1')" style="background:#F59E0B;color:#fff;">Kuis M1</button>
+          <button class="btn btn-sm" onclick="teacherDeleteActivity('${studentId}','${name.replace(/'/g,'')}','mission2')" style="background:#F59E0B;color:#fff;">Mission 2</button>
+          <button class="btn btn-sm" onclick="teacherDeleteActivity('${studentId}','${name.replace(/'/g,'')}','quiz_mendel2')" style="background:#F59E0B;color:#fff;">Kuis M2</button>
+          <button class="btn btn-sm" onclick="teacherDeleteActivity('${studentId}','${name.replace(/'/g,'')}','final')" style="background:#F59E0B;color:#fff;">Final</button>
+        </div>
+      </div>
+      <p style="font-size:.8rem;color:#6B7280;">⚠️ Tindakan ini tidak dapat dibatalkan.</p>
+    </div>`);
+}
+
+async function teacherDoResetStudent(studentId, name) {
+  if (!confirm(`⚠️ Yakin reset SEMUA aktivitas & nilai milik ${name}?\n\nSemua nilai & riwayat siswa akan dihapus dari Google Sheets.`)) return;
+  if (!confirm(`⚠️ KONFIRMASI KEDUA:\n\nKlik OK untuk melanjutkan reset ${name}.`)) return;
+  try {
+    const res = await apiPost({ action: 'teacherResetStudent', studentId });
+    if (res.status !== 'ok') throw new Error(res.message);
+    document.getElementById('modal').classList.remove('show');
+    showToast(`✅ ${name} berhasil direset (${res.data.scoreRowsDeleted} nilai, ${res.data.historyRowsDeleted} riwayat dihapus)`, 'success');
+    await refreshTeacherData();
+  } catch (e) { showToast('Gagal reset: ' + e.message, 'error'); }
+}
+async function teacherDeleteActivity(studentId, name, activity) {
+  const labelMap = { pretest:'Pre-Test', mission1:'Mission 1', quiz_mendel1:'Kuis M1', mission2:'Mission 2', quiz_mendel2:'Kuis M2', final:'Final' };
+  if (!confirm(`⚠️ Yakin hapus nilai ${labelMap[activity] || activity} milik ${name}?`)) return;
+  try {
+    const res = await apiPost({ action: 'teacherDeleteActivity', studentId, activity });
+    if (res.status !== 'ok') throw new Error(res.message);
+    document.getElementById('modal').classList.remove('show');
+    showToast(`✅ Nilai ${labelMap[activity] || activity} milik ${name} berhasil dihapus`, 'success');
+    await refreshTeacherData();
+  } catch (e) { showToast('Gagal hapus: ' + e.message, 'error'); }
+}
+
+async function teacherResetAllConfirm() {
+  if (!confirm('⚠️ PERINGATAN!\n\nIni akan MENGHAPUS SEMUA NILAI & RIWAYAT seluruh siswa di Google Sheets!')) return;
+  if (!confirm('⚠️ KONFIRMASI KEDUA:\n\nYakin ingin menghapus SEMUA data siswa?')) return;
+  try {
+    const res = await apiPost({ action: 'teacherResetAll' });
+    if (res.status !== 'ok') throw new Error(res.message);
+    showToast('✅ Semua nilai siswa berhasil direset', 'success');
+    await refreshTeacherData();
+  } catch (e) { showToast('Gagal reset: ' + e.message, 'error'); }
 }
 function calcAvg(s){
   const keys=['pretest','mission1','quiz_mendel1','mission2','quiz_mendel2','final'];
