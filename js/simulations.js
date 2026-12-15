@@ -1,7 +1,3 @@
-/* ============================================================
-   GENEVERSE - simulations.js (Simulasi Punnett)
-   ============================================================ */
-
 function parseGenotype(gen) { return { a: gen[0], b: gen[1] }; }
 function gametesMono(gen) { const g = parseGenotype(gen); return g.a === g.b ? [g.a] : [g.a, g.b]; }
 function gametesDi(gen) {
@@ -50,7 +46,6 @@ function countPhenotypeRatioMono(table) {
   table.forEach(row => { if (row.phenotype === 'Dominan') dom++; else res++; });
   return { dom, res };
 }
-
 window.GenverseSim = {
   gametesMono, gametesDi, runMonoSimulation, runDiSimulation,
   countGenotypeRatio, countPhenotypeRatioMono
