@@ -11,8 +11,7 @@ window.MISSION_DATA = {
     traits: { F: 'Furry (Berbulu)', f: 'Smooth (Halus)' },
     levels: {
       easy: {
-        label: 'Mudah',
-        desc: 'Ayah Ff × Ibu Ff sudah ditentukan. Jalankan persilangan dan pelajari rasio 3:1.',
+        label: 'Mudah', desc: 'Ayah Ff × Ibu Ff sudah ditentukan. Jalankan persilangan dan pelajari rasio 3:1.',
         fatherGenotype: 'Ff', fixedMother: 'Ff', allowedMother: ['Ff'], optimalMother: 'Ff',
         target: { Furry: 3, Smooth: 1 },
         hint: 'Kedua induk heterozigot (Ff) menghasilkan perbandingan fenotipe 3 Furry : 1 Smooth.',
@@ -25,8 +24,7 @@ window.MISSION_DATA = {
         }
       },
       sedang: {
-        label: 'Sedang',
-        desc: 'Ayah Ff diketahui. Tebak genotipe Ibu agar muncul 1 Smooth dari 4 keturunan.',
+        label: 'Sedang', desc: 'Ayah Ff diketahui. Tebak genotipe Ibu agar muncul 1 Smooth dari 4 keturunan.',
         fatherGenotype: 'Ff', allowedMother: ['FF', 'Ff', 'ff'], optimalMother: 'Ff',
         target: { Furry: 3, Smooth: 1 },
         hint: 'Agar muncul 1/4 Smooth (ff), kedua induk harus membawa alel resesif f. Pilih Ibu Ff.',
@@ -39,8 +37,7 @@ window.MISSION_DATA = {
         }
       },
       sulit: {
-        label: 'Sulit',
-        desc: 'Ayah Ff diketahui. Pilih genotipe Ibu agar SEMUA keturunan berfenotipe Furry tanpa Smooth.',
+        label: 'Sulit', desc: 'Ayah Ff diketahui. Pilih genotipe Ibu agar SEMUA keturunan berfenotipe Furry tanpa Smooth.',
         fatherGenotype: 'Ff', allowedMother: ['FF', 'Ff', 'ff'], optimalMother: 'FF',
         target: { Furry: 4, Smooth: 0 },
         hint: 'Ibu homozigot dominan FF memberikan alel F ke semua gamet, sehingga tidak ada kemungkinan ff.',
@@ -61,8 +58,7 @@ window.MISSION_DATA = {
     traits: { F: 'Furry', f: 'Smooth', H: 'Horns', h: 'No Horns' },
     levels: {
       easy: {
-        label: 'Mudah',
-        desc: 'Ayah FfHh × Ibu FfHh sudah ditentukan. Jalankan persilangan dan pelajari rasio 9:3:3:1.',
+        label: 'Mudah', desc: 'Ayah FfHh × Ibu FfHh sudah ditentukan. Jalankan persilangan dan pelajari rasio 9:3:3:1.',
         fatherGenotype: 'FfHh', fixedMother: 'FfHh', allowedMother: ['FfHh'], optimalMother: 'FfHh',
         target: { 'Furry Horns': 9, 'Furry No Horns': 3, 'Smooth Horns': 3, 'Smooth No Horns': 1 },
         hint: 'Dihibrid heterozigot × heterozigot menghasilkan rasio fenotipe 9 : 3 : 3 : 1.',
@@ -75,8 +71,7 @@ window.MISSION_DATA = {
         }
       },
       sedang: {
-        label: 'Sedang',
-        desc: 'Ayah FfHh diketahui. Tebak genotipe Ibu agar diperoleh 9 Furry Horns : 3 Furry No Horns : 3 Smooth Horns : 1 Smooth No Horns.',
+        label: 'Sedang', desc: 'Ayah FfHh diketahui. Tebak genotipe Ibu agar diperoleh 9 Furry Horns : 3 Furry No Horns : 3 Smooth Horns : 1 Smooth No Horns.',
         fatherGenotype: 'FfHh', allowedMother: ['FFHH', 'FfHh', 'ffhh', 'FFhh', 'ffHH'], optimalMother: 'FfHh',
         target: { 'Furry Horns': 9, 'Furry No Horns': 3, 'Smooth Horns': 3, 'Smooth No Horns': 1 },
         hint: 'Rasio 9:3:3:1 hanya muncul jika kedua induk heterozigot penuh (FfHh × FfHh).',
@@ -89,8 +84,7 @@ window.MISSION_DATA = {
         }
       },
       sulit: {
-        label: 'Sulit',
-        desc: 'Ayah FFHH diketahui. Pilih genotipe Ibu agar SEMUA anak heterozigot penuh (FfHh).',
+        label: 'Sulit', desc: 'Ayah FFHH diketahui. Pilih genotipe Ibu agar SEMUA anak heterozigot penuh (FfHh).',
         fatherGenotype: 'FFHH', allowedMother: ['FFHH', 'FFhh', 'ffHH', 'ffhh', 'FfHh'], optimalMother: 'ffhh',
         target: { 'Furry Horns': 16 },
         hint: 'Untuk mendapatkan 100% FfHh, Ayah homozigot dominan harus disilangkan dengan Ibu homozigot resesif (ffhh).',
