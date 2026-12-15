@@ -1,15 +1,17 @@
 /* ============================================================
-   GENEVERSE - script.js (VERSI FINAL LENGKAP)
+   GENEVERSE - script.js (VERSI FINAL - 7 REVISI)
    ============================================================ */
 const CONFIG = {
   API_URL: 'https://script.google.com/macros/s/AKfycbyXzHWgE7i5Hs9Re9e_xSkRMmpTlWBrRWHWoT5T0OI_b-Pk6knZ4P-MTt6Me4tAPviFPA/exec',
-  APP_VERSION: '6.0.0'
+  APP_VERSION: '9.0.0'
 };
 
 const STATE = {
   student: null, activePage: 'home', progress: {}, badges: [], history: [],
   pretestAnswers: {}, pretestIndex: 0,
   finalAnswers: {}, finalIndex: 0,
+  quiz1Answers: {}, quiz1Index: 0,
+  quiz2Answers: {}, quiz2Index: 0,
   teacher: null, ttsPlayingId: null
 };
 
@@ -60,10 +62,23 @@ function updateTTSButtons() {
   });
 }
 
+/* ================= VIDEO MODAL ================= */
+function openVideoModal(videoId, title, caption, type) {
+  let iframeHtml = '';
+  if (type === 'youtube') iframeHtml = `<div class="video-wrap"><iframe src="https://www.youtube.com/embed/${videoId}" allowfullscreen></iframe></div>`;
+  else if (type === 'drive') iframeHtml = `<div class="video-wrap"><iframe src="https://drive.google.com/file/d/${videoId}/preview" allow="autoplay; fullscreen" allowfullscreen></iframe></div>`;
+  else iframeHtml = `<div class="video-wrap"><video controls preload="metadata"><source src="${videoId}" type="video/mp4"></video></div>`;
+  showModal(`🎥 ${title}`, `
+    <div class="video-modal-wrap">${iframeHtml}
+      ${caption ? `<p class="video-caption">${caption}</p>` : ''}
+      <p style="font-size:.82rem;color:var(--text-light);margin-top:8px;">Jika video tidak muncul, pastikan berbagi Drive sudah "Siapa saja yang memiliki link".</p>
+    </div>`);
+}
+
 /* ================= NAVIGASI ================= */
 function goToPage(page) {
   stopTTS();
-  const subPages = ['pretest','casefile','library','lab','mission1','mission2','puzzle','report','final','reflection','references'];
+  const subPages = ['pretest','casefile','library','lab','mission1','mission2','quiz1','quiz2','puzzle','report','final','reflection','references'];
   const isSubPage = subPages.indexOf(page) !== -1;
   const mainTarget = isSubPage ? 'dashboard' : page;
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
@@ -88,6 +103,8 @@ function goToPage(page) {
     if (page === 'lab') renderLabGreenhouse();
     if (page === 'mission1') renderMission1();
     if (page === 'mission2') renderMission2();
+    if (page === 'quiz1') renderQuiz('quiz_mendel1', QUIZ_MENDEL1, 'quiz1Container');
+    if (page === 'quiz2') renderQuiz('quiz_mendel2', QUIZ_MENDEL2, 'quiz2Container');
     if (page === 'puzzle') renderCrossword();
     if (page === 'report') renderReport();
     if (page === 'final') renderFinal();
@@ -98,8 +115,8 @@ function goToPage(page) {
   const titles = {
     dashboard:'Dashboard', pretest:'Pre-Test', casefile:'Case File',
     library:'Genetic Library', lab:'Genetic Lab', mission1:'Mission 1',
-    mission2:'Mission 2', puzzle:'Teka-Teki Silang', report:'Mission Report',
-    final:'Final Evaluation', reflection:'Reflection & Achievement',
+    mission2:'Mission 2', quiz1:'Kuis M1', quiz2:'Kuis M2', puzzle:'Teka-Teki Silang',
+    report:'Mission Report', final:'Final Evaluation', reflection:'Reflection',
     references:'Daftar Pustaka'
   };
   const titleEl = document.getElementById('pageTitle');
@@ -117,6 +134,19 @@ function logout() {
   showToast('Berhasil keluar', 'info');
 }
 
+/* ================= RESET AKTIVITAS ================= */
+function resetAllActivities() {
+  if (!confirm('⚠️ HATI-HATI!\n\nReset ini akan menghapus:\n• Semua jawaban Pre-Test, Kuis, Final\n• Semua jawaban Case File\n• Semua jawaban Teka-Teki Silang\n• Semua laporan & refleksi\n• Semua badge\n\nNilai di Google Sheets TIDAK dihapus — hanya data di browser ini.\n\nYakin ingin reset?')) return;
+  localStorage.removeItem('geneverse_cf_mission1');
+  localStorage.removeItem('geneverse_cf_mission2');
+  localStorage.removeItem('geneverse_cw');
+  localStorage.removeItem('geneverse_report');
+  localStorage.removeItem('geneverse_reflection');
+  STATE.progress = {}; STATE.badges = []; STATE.history = [];
+  showToast('✅ Semua aktivitas berhasil direset. Silakan mulai dari awal!', 'success');
+  goToPage('dashboard');
+}
+
 /* ================= TOAST & MODAL ================= */
 function showToast(msg, type = 'info', duration = 3000) {
   const toast = document.getElementById('toast');
@@ -131,102 +161,189 @@ function showModal(title, bodyHtml) {
   document.getElementById('modal').classList.add('show');
 }
 
-/* ================= PETUNJUK ================= */
+/* ================= PETUNJUK PENGGUNAAN (BAHASA SISWA) ================= */
 function showHelp() {
   const helpTabs = [
-    { id:'umum', label:'Umum', html:`
+    { id:'umum', label:'Mulai', html:`
+      <h4>Selamat datang di GENEVERSE! 🕵️</h4>
+      <p>Kamu berperan sebagai <b>Detektif Genetika</b>. Tugasmu menyelidiki rahasia pewarisan sifat.</p>
       <h4>Cara Masuk</h4>
-      <ol><li>Klik <b>MULAI PETUALANGAN</b> di halaman utama.</li><li>Pilih namamu dari daftar.</li><li>Klik <b>Masuk ke GENEVERSE</b>.</li></ol>
-      <h4>Navigasi</h4>
-      <ul><li>Laptop: menu di <b>sidebar kiri</b>.</li><li>HP/tablet: klik tombol <b>☰</b> di kiri atas.</li><li>Klik <b>Keluar</b> untuk logout.</li></ul>
-      <p>Klik ikon <b>?</b> di kanan atas untuk membuka panduan ini kapan saja.</p>
+      <ol>
+        <li>Di halaman depan, klik <b>MULAI PETUALANGAN</b>.</li>
+        <li>Pilih namamu dari daftar (kalau namamu belum ada, tanya gurumu).</li>
+        <li>Klik <b>Masuk ke GENEVERSE</b>.</li>
+      </ol>
+      <h4>Melihat Menu</h4>
+      <ul>
+        <li>Kalau pakai laptop: menu ada di <b>sebelah kiri</b>.</li>
+        <li>Kalau pakai HP: ketuk tombol <b>☰</b> di kiri atas untuk melihat menu.</li>
+        <li>Untuk keluar: klik <b>Keluar</b> di bawah menu.</li>
+      </ul>
+      <h4>Kalau Bingung</h4>
+      <p>Klik tombol <b>?</b> di kanan atas untuk membuka panduan ini kapan saja.</p>
     `},
     { id:'casefile', label:'Case File', html:`
-      <h4>Case File</h4>
-      <p>2 kasus yang harus diselidiki:</p>
+      <h4>Case File (Berkas Kasus)</h4>
+      <p>Di sini ada <b>2 kasus</b> yang harus kamu pecahkan:</p>
+      <ul>
+        <li><b>Kasus 1</b> — Misteri sifat keluarga (Furry/Smooth)</li>
+        <li><b>Kasus 2</b> — Rahasia dua sifat keturunan (Furry + Horns)</li>
+      </ul>
+      <h4>Cara Pakai</h4>
       <ol>
-        <li><b>Kasus 1</b> — The Mystery of Family Traits. Gen <b>F/f</b> (Furry/Smooth) — sama dengan <b>Mission 1</b>.</li>
-        <li><b>Kasus 2</b> — The Secret of Two Inherited Traits. Gen <b>F/f</b> dan <b>H/h</b> (Horns/No Horns) — sama dengan <b>Mission 2</b>.</li>
+        <li>Baca ceritanya dengan teliti.</li>
+        <li>Klik <b>Dengarkan</b> kalau mau dibacakan.</li>
+        <li>Klik <b>Mulai Penyelidikan</b> untuk masuk ke Mission.</li>
       </ol>
-      <p>Klik <b>Mulai Penyelidikan</b> untuk masuk ke Mission.</p>
     `},
     { id:'library', label:'Library', html:`
-      <h4>Genetic Library</h4>
-      <p>4 subbab: A (Percobaan Mendel), B (Istilah), C (Hukum Mendel I), D (Hukum Mendel II).</p>
-      <p><b>Semua tab bisa diklik bebas</b> — tidak perlu menyelesaikan kuis untuk pindah subbab.</p>
+      <h4>Genetic Library (Perpustakaan)</h4>
+      <p>Di sini ada <b>4 bab materi</b>:</p>
       <ul>
-        <li><b>Dengarkan</b> — TTS membacakan materi.</li>
-        <li><b>Berhenti</b> — menghentikan TTS.</li>
-        <li><b>Coba Simulasi</b> — membuka Lab.</li>
-        <li><b>Kuis Pemahaman</b> — kuis singkat 4 soal (tidak disimpan ke Google Sheets).</li>
+        <li>A. Percobaan Mendel</li>
+        <li>B. Istilah-istilah</li>
+        <li>C. Hukum Mendel I (Monohibrid)</li>
+        <li>D. Hukum Mendel II (Dihibrid)</li>
+      </ul>
+      <p><b>Kamu bebas pindah bab kapan saja</b> — tidak perlu menyelesaikan kuis untuk lanjut.</p>
+      <h4>Tombol di Library</h4>
+      <ul>
+        <li>🔊 <b>Dengarkan</b> — materi dibacakan dengan suara.</li>
+        <li>🛑 <b>Berhenti</b> — menghentikan suara.</li>
+        <li>🎥 <b>Tonton Video</b> — memutar video pembelajaran (jika ada).</li>
+        <li>🧪 <b>Coba Simulasi</b> — membuka Lab.</li>
+        <li>📝 <b>Kuis Pemahaman</b> — kuis singkat 4 soal (tidak masuk nilai).</li>
       </ul>
     `},
     { id:'lab', label:'Lab', html:`
-      <h4>Genetic Lab (Rak Bunga + Puzzle)</h4>
-      <p><b>Bagian 1 — Rak Bunga:</b></p>
-      <ul>
-        <li>Pilih mode (Monohibrid/Dihibrid), genotipe Ayah, genotipe Ibu.</li>
-        <li>Klik <b>Jalankan Simulasi</b> → muncul rak 3 tingkat: Parental (P), F1, F2.</li>
-        <li>Setiap pot berisi bunga ungu/putih, pot coklat, dan kotak genotipe di bawahnya.</li>
-        <li><b>Traits Bank</b> di kanan atas: legenda warna ungu (dominan) / putih (resesif).</li>
-      </ul>
-      <p><b>Bagian 2 — Puzzle Punnett:</b></p>
+      <h4>Genetic Lab (Rumah Kaca Persilangan)</h4>
+      <p>Ada <b>2 permainan</b> di sini:</p>
+      <h4>1. Rak Bunga Puzzle 🌱</h4>
       <ol>
-        <li>Setelah klik <b>Jalankan Simulasi</b>, muncul kotak-kotak kosong Punnett Square.</li>
-        <li>Klik satu kotak warna di <b>Bank Alel</b> (ungu/putih).</li>
-        <li>Klik kotak kosong di Punnett Square untuk menempelkan warna.</li>
-        <li>Ulangi sampai semua kotak terisi.</li>
-        <li>Klik <b>Periksa Jawaban</b>:
-          <ul><li>✓ hijau = benar</li><li>✗ merah = salah, muncul kunci + penjelasan ilmiah</li></ul>
-        </li>
-        <li>Klik <b>Ulangi Puzzle</b> untuk mengosongkan puzzle saja (rak bunga tetap).</li>
+        <li>Pilih mode (Monohibrid/Dihibrid), Ayah, dan Ibu.</li>
+        <li>Klik <b>Jalankan Simulasi</b> → muncul rak bunga.</li>
+        <li>Pot <b>Parental (P)</b> sudah tampil. Pot <b>F1 & F2</b> masih tanda <b>?</b>.</li>
+        <li>Klik pot F1/F2 → warnanya berganti: ? → Ungu → Putih → ?</li>
+        <li>Tebak warna yang benar!</li>
       </ol>
+      <h4>2. Puzzle Punnett Square 🧩</h4>
+      <ol>
+        <li>Klik kotak warna di <b>Bank Alel</b> (U = ungu, P = putih).</li>
+        <li>Klik kotak kosong di Punnett Square untuk menempelkan.</li>
+        <li>Ulangi sampai semua terisi.</li>
+      </ol>
+      <p>Klik <b>Periksa Jawaban</b> → muncul ✓ (benar) atau ✗ (salah) + kunci + penjelasan.</p>
     `},
     { id:'mission', label:'Mission', html:`
-      <h4>Mission Challenge (Game Bergambar)</h4>
-      <p>2 misi: Mission 1 (Monohibrid, F/f) dan Mission 2 (Dihibrid, F/f + H/h).</p>
+      <h4>Mission Challenge (Tantangan)</h4>
+      <p>Ada <b>2 misi</b> yang bisa dimainkan:</p>
       <ul>
-        <li>Kiri: pilih alel Ibu (FF/Ff/ff atau FfHh/dll).</li>
-        <li>Tengah: karakter <b>Ayah</b> dan <b>Ibu</b> dengan monster.</li>
-        <li>Bawah: kotak <b>Offspring</b> berisi 8 monster keturunan.</li>
-        <li>Paling bawah: <b>Punnett Square berwarna</b> (biru/hijau/pink).</li>
+        <li>🎯 <b>Mission 1</b> — Monohibrid (Furry/Smooth)</li>
+        <li>🎯 <b>Mission 2</b> — Dihibrid (Furry+Horns)</li>
       </ul>
+      <h4>3 Level Kesulitan</h4>
+      <ul>
+        <li><b>Mudah</b> — genotipe Ibu sudah ditentukan, tinggal lihat hasilnya.</li>
+        <li><b>Sedang</b> — kamu harus menebak genotipe Ibu yang benar.</li>
+        <li><b>Sulit</b> — tantangan khusus dengan target tertentu.</li>
+      </ul>
+      <h4>Cara Main</h4>
       <ol>
         <li>Pilih level (Mudah/Sedang/Sulit).</li>
-        <li>Pilih alel Ibu.</li>
-        <li>Klik <b>RUN TRIAL</b>.</li>
-        <li>Baca penjelasan ilmiah yang muncul.</li>
-        <li>Jika benar → skor 100 tersimpan ke Google Sheets.</li>
-        <li>Klik <b>Reset Game</b> atau <b>Main Lagi</b> untuk mengulang.</li>
+        <li>Klik salah satu tombol <b>alel Ibu</b> (FF/Ff/ff atau FfHh/dll).</li>
+        <li>Klik <b>▶ RUN TRIAL</b>.</li>
+        <li>Lihat monster <b>Offspring</b> yang muncul + Punnett Square.</li>
+        <li>Baca <b>Penjelasan Ilmiah</b> yang muncul di bawah.</li>
       </ol>
-      <p style="margin-top:10px;"><b>📝 Jawab Pertanyaan Case File:</b> setelah Mission selesai, klik tombol <b>Jawab Pertanyaan Case File</b>. Isi 5 kotak jawaban. Jawaban tersimpan di browser dan otomatis muncul di <b>Mission Report</b> — tidak dikirim ke Google Sheets.</p>
+      <h4>Setelah Selesai</h4>
+      <p>Kalau benar, muncul tombol <b>📝 Jawab Pertanyaan Case File</b>. Klik untuk mengisi jawaban dan menyimpannya di <b>Mission Report</b>.</p>
+    `},
+    { id:'kuis', label:'Kuis M1/M2', html:`
+      <h4>Kuis M1 & Kuis M2</h4>
+      <p>Kuis ini untuk menguji pemahamanmu:</p>
+      <ul>
+        <li><b>Kuis M1</b> — 5 soal tentang Hukum Mendel I (Monohibrid).</li>
+        <li><b>Kuis M2</b> — 5 soal tentang Hukum Mendel II (Dihibrid).</li>
+      </ul>
+      <h4>Cara Kerjakan</h4>
+      <ol>
+        <li>Klik menu <b>Kuis M1</b> atau <b>Kuis M2</b>.</li>
+        <li>Pilih jawaban A/B/C/D.</li>
+        <li>Klik <b>Berikutnya</b> untuk soal selanjutnya.</li>
+        <li>Di soal terakhir klik <b>Kirim Jawaban</b>.</li>
+        <li>Nilaimu langsung tersimpan di Google Sheets.</li>
+      </ol>
     `},
     { id:'puzzle', label:'Teka-Teki', html:`
       <h4>Teka-Teki Silang</h4>
-      <p>3 paket TTS masing-masing 10 soal. Pilih paket di dropdown, isi jawaban di grid, klik <b>Periksa Jawaban</b>. Tombol <b>Hapus Data</b> dan <b>Main Lagi</b> untuk mereset.</p>
+      <p>Game santai untuk mengisi waktu luang.</p>
+      <ol>
+        <li>Pilih paket (ada 3 paket berbeda).</li>
+        <li>Baca petunjuk <b>Mendatar</b> dan <b>Menurun</b>.</li>
+        <li>Klik kotak jawaban di grid, ketik hurufnya.</li>
+        <li>Klik <b>Periksa Jawaban</b> → kotak hijau = benar, merah = salah.</li>
+        <li>Klik <b>Ganti Paket</b> untuk main soal lain.</li>
+        <li>Klik <b>Hapus Data</b> atau <b>Main Lagi</b> untuk mulai ulang.</li>
+      </ol>
     `},
     { id:'report', label:'Report', html:`
-      <h4>Mission Report</h4>
-      <p>Isi laporan penyelidikanmu di sini:</p>
-      <ul><li>Judul kasus</li><li>Identifikasi masalah</li><li>Hasil analisis persilangan</li><li>Hasil simulasi</li><li>Kesimpulan</li></ul>
-      <p><b>Jawaban Case File otomatis tampil di bawah laporan</b> — diambil dari jawaban yang kamu isi di Mission 1 &amp; Mission 2. Jadi kamu bisa langsung presentasikan bersama kelompok.</p>
-      <p>Klik <b>Simpan Laporan</b> untuk menyimpan di browser (localStorage). Laporan tidak dikirim ke Google Sheets.</p>
+      <h4>Mission Report (Laporan Penyelidikan)</h4>
+      <p>Di sini kamu menulis laporan penyelidikan.</p>
+      <h4>Bagian Laporan</h4>
+      <ul>
+        <li>Judul kasus</li>
+        <li>Identifikasi masalah</li>
+        <li>Hasil analisis persilangan</li>
+        <li>Hasil simulasi</li>
+        <li>Kesimpulan</li>
+      </ul>
+      <p><b>Jawaban Case File</b> (yang kamu isi di Mission) juga otomatis muncul di bawah laporan. Jadi kamu bisa langsung presentasikan ke kelompok!</p>
+      <p>Klik <b>Simpan Laporan</b> agar tidak hilang.</p>
     `},
-    { id:'tts', label:'TTS', html:`
-      <h4>Text-to-Speech</h4>
-      <p>Klik <b>Dengarkan</b> di kartu Library atau Case File → materi dibacakan. Klik <b>Berhenti</b> untuk menghentikan. Berpindah halaman otomatis menghentikan TTS.</p>
+    { id:'final', label:'Final', html:`
+      <h4>Final Evaluation (Evaluasi Akhir)</h4>
+      <p>20 soal pilihan ganda untuk menguji seluruh pemahamanmu.</p>
+      <ol>
+        <li>Klik menu <b>Final Evaluation</b>.</li>
+        <li>Kerjakan soal satu per satu.</li>
+        <li>Gunakan <b>Berikutnya</b>/<b>Sebelumnya</b> untuk pindah soal.</li>
+        <li>Klik <b>Kirim Jawaban</b> di soal terakhir.</li>
+        <li>Nilaimu langsung dihitung & disimpan di Google Sheets.</li>
+      </ol>
+      <p>Kalau nilaimu ≥ 75, kamu dapat badge <b>Master Genetic Detective</b>! 🏆</p>
     `},
-    { id:'badge', label:'Badge', html:`
+    { id:'reflection', label:'Reflection', html:`
+      <h4>Reflection & Achievement</h4>
+      <p>Di sini kamu menulis refleksi belajar.</p>
+      <h4>4 Pertanyaan Refleksi</h4>
+      <ul>
+        <li>Apa pengetahuan baru yang kamu peroleh?</li>
+        <li>Bagian mana yang paling mudah?</li>
+        <li>Bagian mana yang masih sulit?</li>
+        <li>Bagaimana simulasi GENEVERSE membantumu?</li>
+      </ul>
+      <p>Klik <b>Simpan Refleksi</b> agar tersimpan.</p>
       <h4>Badge</h4>
-      <ul><li><b>Beginner Detective</b> — selesai Pre-Test</li><li><b>Gene Explorer</b> — Mission 1 ≥ 70</li><li><b>Genetic Investigator</b> — Mission 2 ≥ 70</li><li><b>Master Genetic Detective</b> — Final ≥ 75</li></ul>
-      <p>Klik kartu badge di Dashboard untuk melihat detail.</p>
+      <p>Di bawahnya ada daftar badge yang sudah kamu raih.</p>
+    `},
+    { id:'reset', label:'Reset', html:`
+      <h4>Reset Aktivitas</h4>
+      <p>Kalau kamu ingin mengulang semua aktivitas dari awal:</p>
+      <ol>
+        <li>Buka <b>Dashboard</b>.</li>
+        <li>Scroll ke bawah.</li>
+        <li>Klik tombol <b>🔄 Reset Aktivitas</b>.</li>
+        <li>Konfirmasi.</li>
+      </ol>
+      <p><b>Yang dihapus:</b> jawaban Pre-Test, Kuis, Final, Case File, Teka-Teki, laporan, refleksi, dan badge di browser.</p>
+      <p><b>Yang TIDAK dihapus:</b> nilai di Google Sheets (tetap tersimpan untuk guru).</p>
     `}
   ];
   let html = `<div class="help-tabs">`;
   helpTabs.forEach((t, i) => { html += `<button class="help-tab ${i===0?'active':''}" onclick="switchHelpTab('${t.id}', this)">${t.label}</button>`; });
   html += `</div><div id="helpContent" class="help-content">${helpTabs[0].html}</div>`;
   window.__helpTabs = helpTabs;
-  showModal('Petunjuk Penggunaan GENEVERSE', html);
+  showModal('📖 Petunjuk Penggunaan GENEVERSE', html);
 }
 function switchHelpTab(id, btn) {
   document.querySelectorAll('.help-tab').forEach(b => b.classList.remove('active'));
@@ -322,15 +439,19 @@ function renderDashboard() {
 
   const statsHtml = `
     <div class="dash-stats-grid">
-      <div class="dash-stat"><div class="dash-stat-top"><div class="icon-box orange">${ICONS.clipboard}</div><span class="dash-stat-badge orange">${pct}%</span></div>
+      <div class="dash-stat" onclick="showStatDetail('activities')">
+        <div class="dash-stat-top"><div class="icon-box orange">${ICONS.clipboard}</div><span class="dash-stat-badge orange">${pct}%</span></div>
         <div class="dash-stat-val">${done}/${activities.length}</div><div class="dash-stat-label">Aktivitas Dikerjakan</div>
         <div class="dash-stat-bar"><div class="dash-stat-bar-fill" style="width:${pct}%;background:#F59E0B"></div></div></div>
-      <div class="dash-stat"><div class="dash-stat-top"><div class="icon-box green">${ICONS.chart}</div><span class="dash-stat-badge green">${avg}</span></div>
+      <div class="dash-stat" onclick="showStatDetail('avg')">
+        <div class="dash-stat-top"><div class="icon-box green">${ICONS.chart}</div><span class="dash-stat-badge green">${avg}</span></div>
         <div class="dash-stat-val">${avg}</div><div class="dash-stat-label">Rata-rata Nilai</div>
         <div class="dash-stat-bar"><div class="dash-stat-bar-fill" style="width:${avg}%;background:#10B981"></div></div></div>
-      <div class="dash-stat"><div class="dash-stat-top"><div class="icon-box blue">${ICONS.award}</div><span class="dash-stat-badge blue">${STATE.badges.length}</span></div>
+      <div class="dash-stat" onclick="showStatDetail('badges')">
+        <div class="dash-stat-top"><div class="icon-box blue">${ICONS.award}</div><span class="dash-stat-badge blue">${STATE.badges.length}</span></div>
         <div class="dash-stat-val">${STATE.badges.length}</div><div class="dash-stat-label">Badge Diperoleh</div></div>
-      <div class="dash-stat"><div class="dash-stat-top"><div class="icon-box purple">${ICONS.star}</div><span class="dash-stat-badge purple">Detektif</span></div>
+      <div class="dash-stat" onclick="showStatDetail('kelas')">
+        <div class="dash-stat-top"><div class="icon-box purple">${ICONS.star}</div><span class="dash-stat-badge purple">Detektif</span></div>
         <div class="dash-stat-val">${STATE.student.kelas}</div><div class="dash-stat-label">Kelas Aktif</div></div>
     </div>`;
 
@@ -340,9 +461,9 @@ function renderDashboard() {
     { key:'library', icon:ICONS.book, color:'green', label:'Library', sub:'Materi Hukum Mendel', target:'library' },
     { key:'lab', icon:ICONS.flask, color:'teal', label:'Lab', sub:'Rak bunga & puzzle', target:'lab' },
     { key:'mission1', icon:ICONS.target, color:'purple', label:'Mission 1', sub:'Monohibrid', target:'mission1' },
-    { key:'quiz_mendel1', icon:ICONS.check, color:'green', label:'Kuis M1', sub:'Uji Mendel I', target:'mission1' },
+    { key:'quiz_mendel1', icon:ICONS.check, color:'green', label:'Kuis M1', sub:'Uji Mendel I', target:'quiz1' },
     { key:'mission2', icon:ICONS.target, color:'pink', label:'Mission 2', sub:'Dihibrid', target:'mission2' },
-    { key:'quiz_mendel2', icon:ICONS.check, color:'green', label:'Kuis M2', sub:'Uji Mendel II', target:'mission2' },
+    { key:'quiz_mendel2', icon:ICONS.check, color:'green', label:'Kuis M2', sub:'Uji Mendel II', target:'quiz2' },
     { key:'puzzle', icon:ICONS.puzzle, color:'yellow', label:'Teka-Teki', sub:'Game santai', target:'puzzle' },
     { key:'final', icon:ICONS.flag, color:'red', label:'Final Test', sub:'20 soal evaluasi', target:'final' },
     { key:'reflection', icon:ICONS.star, color:'yellow', label:'Reflection', sub:'Refleksi & badge', target:'reflection' }
@@ -381,16 +502,86 @@ function renderDashboard() {
   const mapTitle = dashContent.querySelector('.section-title');
   if (mapTitle) mapTitle.insertAdjacentHTML('beforebegin', statsHtml);
 }
+
+function showStatDetail(type) {
+  if (type === 'activities') {
+    const activities = ['pretest','mission1','quiz_mendel1','mission2','quiz_mendel2','final'];
+    const labels = { pretest:'Pre-Test', mission1:'Mission 1', quiz_mendel1:'Kuis M1', mission2:'Mission 2', quiz_mendel2:'Kuis M2', final:'Final Evaluation' };
+    const rows = activities.map(a => {
+      const score = STATE.progress[a];
+      const done = score !== undefined;
+      return `<tr>
+        <td>${labels[a]}</td>
+        <td><b>${done ? score : '-'}</b></td>
+        <td>${done ? '✅ Selesai' : '⏳ Belum'}</td>
+      </tr>`;
+    }).join('');
+    showModal('📊 Detail Aktivitas Dikerjakan', `
+      <p>Berikut daftar aktivitas dan nilaimu:</p>
+      <table class="data-table">
+        <thead><tr><th>Aktivitas</th><th>Nilai</th><th>Status</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    `);
+  }
+  else if (type === 'avg') {
+    const activities = ['pretest','mission1','quiz_mendel1','mission2','quiz_mendel2','final'];
+    const labels = { pretest:'Pre-Test', mission1:'Mission 1', quiz_mendel1:'Kuis M1', mission2:'Mission 2', quiz_mendel2:'Kuis M2', final:'Final Evaluation' };
+    const scores = activities.map(a => STATE.progress[a]).filter(v => typeof v === 'number');
+    const avg = scores.length ? Math.round(scores.reduce((a,b)=>a+b,0)/scores.length) : 0;
+    const rows = activities.filter(a => STATE.progress[a] !== undefined).map(a =>
+      `<tr><td>${labels[a]}</td><td><b>${STATE.progress[a]}</b></td></tr>`).join('');
+    showModal('📈 Rata-rata Nilai', `
+      <div style="text-align:center;margin-bottom:16px;">
+        <div style="font-size:3rem;font-weight:800;color:#10B981;">${avg}</div>
+        <p style="color:#6B7280;">Rata-rata dari ${scores.length} aktivitas</p>
+      </div>
+      ${rows ? `<table class="data-table"><thead><tr><th>Aktivitas</th><th>Nilai</th></tr></thead><tbody>${rows}</tbody></table>` : '<p style="text-align:center;color:#9CA3AF;">Belum ada nilai.</p>'}
+    `);
+  }
+  else if (type === 'badges') {
+    const badgeDef = [
+      { key:'beginner', icon:'🏅', name:'Beginner Detective', desc:'Menyelesaikan Pre-Test' },
+      { key:'explorer', icon:'🧬', name:'Gene Explorer', desc:'Mission 1 ≥ 70' },
+      { key:'investigator', icon:'🔬', name:'Genetic Investigator', desc:'Mission 2 ≥ 70' },
+      { key:'master', icon:'🏆', name:'Master Genetic Detective', desc:'Final ≥ 75' }
+    ];
+    const rows = badgeDef.map(b => {
+      const earned = STATE.badges.includes(b.key);
+      return `<tr>
+        <td>${b.icon} <b>${b.name}</b></td>
+        <td>${b.desc}</td>
+        <td>${earned ? '✅ Diperoleh' : '❌ Belum'}</td>
+      </tr>`;
+    }).join('');
+    showModal('🏆 Badge yang Diperoleh', `
+      <p>Total badge diraih: <b>${STATE.badges.length}</b> dari 4</p>
+      <table class="data-table"><thead><tr><th>Badge</th><th>Syarat</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table>
+    `);
+  }
+  else if (type === 'kelas') {
+    showModal('🏫 Info Kelas', `
+      <table class="data-table">
+        <tbody>
+          <tr><td><b>Nama</b></td><td>${STATE.student.name}</td></tr>
+          <tr><td><b>Nomor Absen</b></td><td>${STATE.student.absen}</td></tr>
+          <tr><td><b>Kelas</b></td><td>${STATE.student.kelas}</td></tr>
+          <tr><td><b>Status</b></td><td>🕵️ Detektif Genetika Aktif</td></tr>
+        </tbody>
+      </table>
+    `);
+  }
+}
+
 function showBadgeDetail(key, name, desc, earned) {
-  showModal(earned ? 'Badge Diperoleh' : 'Badge Belum Diperoleh',
+  showModal(earned ? '✅ Badge Diperoleh' : '🔒 Badge Belum Diperoleh',
     `<p><b>${name}</b></p><p>${desc}</p>
-     <p style="margin-top:12px;font-size:.85rem;color:${earned?'#059669':'#9CA3AF'}">Status: <b>${earned ? 'Sudah diraih' : 'Belum diraih'}</b></p>`);
+     <p style="margin-top:12px;font-size:.85rem;color:${earned?'#059669':'#9CA3AF'}">Status: <b>${earned ? 'Sudah diraih!' : 'Belum diraih'}</b></p>`);
 }
 
 /* ================= PRETEST ================= */
 function renderPretest() {
-  const c = document.getElementById('pretestContainer');
-  if (!c) return;
+  const c = document.getElementById('pretestContainer'); if (!c) return;
   if (STATE.progress.pretest !== undefined) {
     c.innerHTML = `<div class="quiz-result"><h2>Pre-Test Selesai</h2><p>Nilaimu: <b>${STATE.progress.pretest}</b></p>
       <button class="btn btn-primary" onclick="startPretest()">Ulangi Pre-Test</button></div>`;
@@ -428,6 +619,115 @@ async function submitPretest() {
   } catch (e) { showToast('Gagal mengirim: ' + e.message, 'error'); }
 }
 
+/* ================= KUIS M1/M2 (FIX - BERFUNGSI) ================= */
+function renderQuiz(activityKey, questions, containerId) {
+  const c = document.getElementById(containerId);
+  if (!c) return;
+
+  const stateKey = activityKey === 'quiz_mendel1' ? 'quiz1' : 'quiz2';
+  const answersKey = stateKey + 'Answers';
+  const indexKey = stateKey + 'Index';
+
+  if (STATE.progress[activityKey] !== undefined) {
+    c.innerHTML = `<div class="quiz-result">
+      <h2>✅ Kuis Selesai</h2>
+      <p>Nilaimu: <b>${STATE.progress[activityKey]}</b></p>
+      <button class="btn btn-primary" onclick="startQuiz('${activityKey}','${containerId}')">Ulangi Kuis</button>
+      <button class="btn btn-outline" onclick="goToPage('dashboard')">← Dashboard</button>
+    </div>`;
+    return;
+  }
+
+  STATE[answersKey] = {};
+  STATE[indexKey] = 0;
+  renderQuizQuestion(activityKey, questions, containerId, answersKey, indexKey);
+}
+
+function startQuiz(activityKey, containerId) {
+  const questions = activityKey === 'quiz_mendel1' ? QUIZ_MENDEL1 : QUIZ_MENDEL2;
+  const stateKey = activityKey === 'quiz_mendel1' ? 'quiz1' : 'quiz2';
+  const answersKey = stateKey + 'Answers';
+  const indexKey = stateKey + 'Index';
+  STATE[answersKey] = {};
+  STATE[indexKey] = 0;
+  renderQuizQuestion(activityKey, questions, containerId, answersKey, indexKey);
+}
+
+function renderQuizQuestion(activityKey, questions, containerId, answersKey, indexKey) {
+  const c = document.getElementById(containerId);
+  const idx = STATE[indexKey];
+  const q = questions[idx];
+  const selected = STATE[answersKey][q.id];
+  const total = questions.length;
+  c.innerHTML = `
+    <div class="quiz-header"><span class="quiz-progress-text">Soal ${idx+1} / ${total}</span><span style="font-size:.8rem;color:var(--text-light)">Level: ${q.level}</span></div>
+    <div class="quiz-progress-bar"><div style="width:${(idx/total)*100}%"></div></div>
+    <div class="quiz-question">${q.question}</div>
+    <div class="quiz-options">
+      ${q.options.map((o,i) => `
+        <button class="quiz-option ${selected===i?'selected':''}" onclick="selectQuizAnswer('${activityKey}','${containerId}','${q.id}',${i})">
+          <span class="opt-letter">${String.fromCharCode(65+i)}.</span> ${o}
+        </button>`).join('')}
+    </div>
+    <div class="quiz-nav">
+      <button class="btn btn-outline" ${idx===0?'disabled':''} onclick="quizPrev('${activityKey}','${containerId}')">← Sebelumnya</button>
+      ${idx === total-1
+        ? `<button class="btn btn-primary" onclick="submitQuiz('${activityKey}','${containerId}')">Kirim Jawaban</button>`
+        : `<button class="btn btn-primary" onclick="quizNext('${activityKey}','${containerId}')">Berikutnya →</button>`}
+    </div>`;
+}
+
+function selectQuizAnswer(activityKey, containerId, qId, choice) {
+  const stateKey = activityKey === 'quiz_mendel1' ? 'quiz1' : 'quiz2';
+  const answersKey = stateKey + 'Answers';
+  const indexKey = stateKey + 'Index';
+  const questions = activityKey === 'quiz_mendel1' ? QUIZ_MENDEL1 : QUIZ_MENDEL2;
+  STATE[answersKey][qId] = choice;
+  renderQuizQuestion(activityKey, questions, containerId, answersKey, indexKey);
+}
+
+function quizNext(activityKey, containerId) {
+  const stateKey = activityKey === 'quiz_mendel1' ? 'quiz1' : 'quiz2';
+  const indexKey = stateKey + 'Index';
+  const answersKey = stateKey + 'Answers';
+  const questions = activityKey === 'quiz_mendel1' ? QUIZ_MENDEL1 : QUIZ_MENDEL2;
+  if (STATE[indexKey] < questions.length-1) {
+    STATE[indexKey]++;
+    renderQuizQuestion(activityKey, questions, containerId, answersKey, indexKey);
+  }
+}
+
+function quizPrev(activityKey, containerId) {
+  const stateKey = activityKey === 'quiz_mendel1' ? 'quiz1' : 'quiz2';
+  const indexKey = stateKey + 'Index';
+  const answersKey = stateKey + 'Answers';
+  const questions = activityKey === 'quiz_mendel1' ? QUIZ_MENDEL1 : QUIZ_MENDEL2;
+  if (STATE[indexKey] > 0) {
+    STATE[indexKey]--;
+    renderQuizQuestion(activityKey, questions, containerId, answersKey, indexKey);
+  }
+}
+
+async function submitQuiz(activityKey, containerId) {
+  const stateKey = activityKey === 'quiz_mendel1' ? 'quiz1' : 'quiz2';
+  const answersKey = stateKey + 'Answers';
+  const questions = activityKey === 'quiz_mendel1' ? QUIZ_MENDEL1 : QUIZ_MENDEL2;
+  const answers = STATE[answersKey];
+
+  if (Object.keys(answers).length < questions.length) {
+    showToast('Masih ada soal belum dijawab', 'warning'); return;
+  }
+  try {
+    const res = await apiPost({ action: 'submitAnswers', studentId: STATE.student.id, activity: activityKey, answers });
+    if (res.status !== 'ok') throw new Error(res.message);
+    STATE.progress[activityKey] = res.data.score;
+    STATE.badges = res.data.badges || STATE.badges;
+    showToast(`Kuis selesai! Nilai: ${res.data.score}`, 'success');
+    await loadStudentDashboard();
+    renderQuiz(activityKey, questions, containerId);
+  } catch (e) { showToast('Gagal mengirim: ' + e.message, 'error'); }
+}
+
 /* ================= CASE FILE ================= */
 function renderCaseFile() {
   const c = document.getElementById('casefileContainer');
@@ -442,9 +742,9 @@ function renderCaseFile() {
         <button class="btn-tts" onclick="stopTTS()">Berhenti</button>
       </div>
       <h3>KASUS 1: The Mystery of Family Traits</h3>
-      <p>Keluarga Pak Andi memiliki dua anak. Pak Andi dan istrinya sama-sama berambut <b>Furry</b> (berbulu), tetapi keduanya memiliki genotipe heterozigot. Rambut <b>Furry</b> (F) dominan terhadap rambut <b>Smooth</b> (f). Salah satu anak mereka berambut Smooth — Pak Andi penasaran mengapa hal itu bisa terjadi.</p>
-      <div class="data-genetik">F = Furry (berbulu, dominan)<br>f = Smooth (halus, resesif)<br>Ayah = Ff | Ibu = Ff</div>
-      <h4>Misi Penyelidikan</h4>
+      <p>Keluarga Pak Andi memiliki dua anak. Pak Andi dan istrinya sama-sama berambut <b>Furry</b>, tetapi keduanya memiliki genotipe heterozigot. Rambut <b>Furry</b> (F) dominan terhadap rambut <b>Smooth</b> (f). Salah satu anak mereka berambut Smooth.</p>
+      <div class="data-genetik">F = Furry (dominan)<br>f = Smooth (resesif)<br>Ayah = Ff | Ibu = Ff</div>
+      <h4>🎯 Misi Penyelidikan</h4>
       <ul>
         <li>Tentukan kemungkinan gamet ayah dan ibu.</li>
         <li>Buat tabel persilangan (kotak Punnett).</li>
@@ -452,19 +752,19 @@ function renderCaseFile() {
         <li>Tentukan perbandingan fenotipe anak.</li>
         <li>Mengapa anak dapat berambut Smooth meskipun kedua orang tuanya Furry?</li>
       </ul>
-      <button class="btn btn-primary" onclick="goToPage('mission1')">Mulai Penyelidikan (Mission 1)</button>
+      <button class="btn btn-primary" onclick="goToPage('mission1')">🔍 Mulai Penyelidikan (Mission 1)</button>
     </div>
     <div class="case-card">
       <div class="tts-controls">
-        <button class="btn-tts" data-tts-id="cf2" onclick="speakText('Keluarga Bu Rina meneliti dua sifat pada makhluk genetika: bentuk rambut Furry atau Smooth, dan ada tidaknya tanduk Horns atau No Horns. Ayah berambut Furry bertanduk homozigot dominan FFHH disilangkan dengan Ibu berambut Smooth tanpa tanduk homozigot resesif ffhh. F1 heterozigot FfHh kemudian disilangkan sesamanya.', 'cf2')">
+        <button class="btn-tts" data-tts-id="cf2" onclick="speakText('Keluarga Bu Rina meneliti dua sifat: bentuk rambut Furry atau Smooth, dan ada tidaknya tanduk Horns atau No Horns. Ayah berambut Furry bertanduk homozigot dominan FFHH disilangkan dengan Ibu berambut Smooth tanpa tanduk homozigot resesif ffhh. F1 heterozigot FfHh kemudian disilangkan sesamanya.', 'cf2')">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
           <span class="tts-label">Dengarkan</span>
         </button>
       </div>
       <h3>KASUS 2: The Secret of Two Inherited Traits</h3>
-      <p>Keluarga Bu Rina meneliti <b>dua sifat sekaligus</b>: bentuk rambut (<b>Furry/Smooth</b>) dan ada tidaknya tanduk (<b>Horns/No Horns</b>). Ayah bergenotipe <b>FFHH</b> (Furry Horns) disilangkan dengan Ibu <b>ffhh</b> (Smooth No Horns). F1 semuanya heterozigot <b>FfHh</b>, lalu F1 disilangkan dengan sesamanya.</p>
+      <p>Keluarga Bu Rina meneliti <b>dua sifat</b>: bentuk rambut (<b>Furry/Smooth</b>) dan ada tidaknya tanduk (<b>Horns/No Horns</b>). Ayah bergenotipe <b>FFHH</b> disilangkan dengan Ibu <b>ffhh</b>. F1 semuanya heterozigot <b>FfHh</b>, lalu F1 disilangkan dengan sesamanya.</p>
       <div class="data-genetik">F = Furry (dominan) | f = Smooth (resesif)<br>H = Horns (dominan) | h = No Horns (resesif)<br>Ayah (P) = FFHH | Ibu (P) = ffhh | F1 = FfHh</div>
-      <h4>Misi Penyelidikan</h4>
+      <h4>🎯 Misi Penyelidikan</h4>
       <ul>
         <li>Tentukan jenis gamet F1.</li>
         <li>Buat tabel persilangan F1 × F1.</li>
@@ -472,7 +772,7 @@ function renderCaseFile() {
         <li>Tentukan empat kemungkinan fenotipe keturunan.</li>
         <li>Mengapa muncul kombinasi sifat berbeda dari induknya?</li>
       </ul>
-      <button class="btn btn-primary" onclick="goToPage('mission2')">Mulai Penyelidikan (Mission 2)</button>
+      <button class="btn btn-primary" onclick="goToPage('mission2')">🔍 Mulai Penyelidikan (Mission 2)</button>
     </div>`;
   updateTTSButtons();
 }
@@ -484,84 +784,90 @@ function renderLibrary() {
   if (!c) return;
 
   const sections = [
-    { id:'A', title:'A. Percobaan Gregor Johann Mendel', content:`
-      <p>Gregor Johann Mendel merupakan ilmuwan yang dikenal sebagai Bapak Genetika karena penelitiannya menjadi dasar pemahaman mengenai pewarisan sifat. Mendel melakukan penelitian menggunakan tanaman kacang ercis (<i>Pisum sativum</i>) karena tanaman tersebut mudah dibudidayakan, memiliki masa generasi relatif singkat, menghasilkan banyak keturunan, dan mempunyai karakteristik yang mudah diamati. Karakteristik yang diamati antara lain warna bunga, bentuk biji, warna biji, dan tinggi batang (Clark et al., 2018).</p>
-      <p>Mendel melakukan persilangan antara tanaman kacang ercis yang memiliki sifat berbeda. Salah satu contohnya adalah persilangan tanaman berbunga ungu dengan tanaman berbunga putih. Hasil persilangan menunjukkan bahwa keturunan pertama (F1) memiliki bunga ungu, sedangkan sifat bunga putih tidak tampak. Ketika keturunan F1 disilangkan kembali, sifat bunga putih muncul pada keturunan kedua (F2). Hasil tersebut menunjukkan bahwa sifat yang tidak tampak pada generasi pertama tidak hilang, tetapi dapat diwariskan dan muncul kembali pada generasi berikutnya (Clark et al., 2018).</p>
-      <p>Hasil percobaan tersebut membantu Mendel merumuskan prinsip dasar pewarisan sifat. Prinsip tersebut menjelaskan bahwa setiap individu memiliki pasangan alel untuk suatu gen dan alel-alel tersebut dapat berpisah ketika pembentukan gamet. Selain itu, alel dari pasangan gen yang berbeda dapat dikelompokkan secara bebas ketika gamet terbentuk, selama gen-gen tersebut mengalami asortasi bebas (Singh, 2023).</p>`,
-      ttsText:'Bagian A. Percobaan Gregor Johann Mendel. Gregor Johann Mendel adalah Bapak Genetika. Mendel meneliti tanaman kacang ercis karena mudah dibudidayakan dan cepat berketurunan. Persilangan bunga ungu dan putih menghasilkan F1 bunga ungu semua. Ketika F1 disilangkan kembali muncul F2 bunga putih. Ini dasar Hukum Mendel I dan II.' },
-    { id:'B', title:'B. Istilah-Istilah dalam Pewarisan Sifat', content:`
-      <p>Sebelum mempelajari persilangan monohibrid dan dihibrid, terdapat beberapa istilah penting dalam pewarisan sifat. Istilah-istilah tersebut digunakan untuk menjelaskan hubungan antara informasi genetik yang dimiliki individu dengan karakteristik yang dapat diamati pada keturunannya (Clark et al., 2018).</p>
-      <ol>
-        <li><b>Gen</b> merupakan bagian dari materi genetik yang membawa informasi untuk menentukan suatu karakteristik makhluk hidup. Gen diwariskan dari induk kepada keturunannya (Singh, 2023).</li>
-        <li><b>Alel</b> merupakan bentuk alternatif dari suatu gen yang menempati lokasi yang sama pada kromosom homolog. Sebagai contoh, gen yang mengatur warna bunga dapat memiliki alel untuk warna ungu dan alel untuk warna putih (Singh, 2023).</li>
-        <li><b>Genotipe</b> merupakan susunan atau kombinasi alel yang dimiliki individu. Genotipe dituliskan menggunakan huruf, misalnya PP, Pp, atau pp (Clark et al., 2018).</li>
-        <li><b>Fenotipe</b> merupakan karakteristik yang dapat diamati pada makhluk hidup, seperti warna bunga, bentuk biji, atau tinggi batang. Fenotipe terbentuk melalui ekspresi gen dan dapat dipengaruhi oleh lingkungan (Clark et al., 2018).</li>
-        <li><b>Sifat dominan</b> merupakan sifat yang dapat tampak apabila individu memiliki setidaknya satu alel dominan. Alel dominan biasanya ditulis menggunakan huruf kapital, misalnya P (Singh, 2023).</li>
-        <li><b>Sifat resesif</b> merupakan sifat yang umumnya tampak apabila individu memiliki dua alel resesif. Alel resesif biasanya ditulis menggunakan huruf kecil, misalnya p (Singh, 2023).</li>
-        <li><b>Homozigot</b> merupakan kondisi ketika individu memiliki dua alel yang sama untuk suatu gen. Homozigot dominan ditulis PP, sedangkan homozigot resesif ditulis pp (Clark et al., 2018).</li>
-        <li><b>Heterozigot</b> merupakan kondisi ketika individu memiliki dua alel berbeda untuk suatu gen, misalnya Pp (Clark et al., 2018).</li>
-        <li><b>Parental (P)</b> merupakan generasi induk yang disilangkan dalam suatu percobaan persilangan (Singh, 2023).</li>
-        <li><b>Filial (F)</b> merupakan generasi keturunan yang dihasilkan dari persilangan. F1 menunjukkan keturunan pertama, sedangkan F2 menunjukkan keturunan kedua (Singh, 2023).</li>
-        <li><b>Gamet (G)</b> merupakan sel kelamin yang membawa satu alel dari setiap pasangan gen. Gamet terbentuk melalui proses pembelahan meiosis (Clark et al., 2018).</li>
-      </ol>
-      <p>Istilah-istilah tersebut saling berkaitan dalam proses pewarisan sifat. Genotipe induk menentukan kombinasi alel yang dapat dibawa oleh gamet, sedangkan pertemuan gamet dari kedua induk menghasilkan kemungkinan genotipe dan fenotipe keturunannya (Singh, 2023).</p>`,
+    { id:'A', title:'A. Percobaan Gregor Johann Mendel',
+      video:{ type:'drive', id:'1x49Yl79e50X6ZFcv4HSpQkGCnqRINBOH', caption:'Video Pembelajaran: Percobaan Mendel' },
+      content:`
+        <p>Gregor Johann Mendel merupakan ilmuwan yang dikenal sebagai Bapak Genetika karena penelitiannya menjadi dasar pemahaman mengenai pewarisan sifat. Mendel melakukan penelitian menggunakan tanaman kacang ercis (<i>Pisum sativum</i>) karena tanaman tersebut mudah dibudidayakan, memiliki masa generasi relatif singkat, menghasilkan banyak keturunan, dan mempunyai karakteristik yang mudah diamati (Clark et al., 2018).</p>
+        <p>Mendel melakukan persilangan antara tanaman kacang ercis yang memiliki sifat berbeda. Salah satu contohnya adalah persilangan tanaman berbunga ungu dengan tanaman berbunga putih. Hasil persilangan menunjukkan bahwa keturunan pertama (F1) memiliki bunga ungu, sedangkan sifat bunga putih tidak tampak. Ketika keturunan F1 disilangkan kembali, sifat bunga putih muncul pada keturunan kedua (F2) (Clark et al., 2018).</p>
+        <p>Hasil percobaan tersebut membantu Mendel merumuskan prinsip dasar pewarisan sifat (Singh, 2023).</p>`,
+      ttsText:'Bagian A. Percobaan Gregor Johann Mendel. Gregor Johann Mendel adalah Bapak Genetika. Mendel meneliti tanaman kacang ercis. Persilangan bunga ungu dan putih menghasilkan F1 bunga ungu semua. Ketika F1 disilangkan kembali muncul F2 bunga putih. Ini dasar Hukum Mendel I dan II.' },
+    { id:'B', title:'B. Istilah-Istilah dalam Pewarisan Sifat',
+      video:{ type:'drive', id:'', caption:'' },
+      content:`
+        <p>Sebelum mempelajari persilangan monohibrid dan dihibrid, terdapat beberapa istilah penting dalam pewarisan sifat (Clark et al., 2018).</p>
+        <ol>
+          <li><b>Gen</b> — materi genetik pembawa informasi sifat (Singh, 2023).</li>
+          <li><b>Alel</b> — bentuk alternatif gen pada lokus sama (Singh, 2023).</li>
+          <li><b>Genotipe</b> — susunan alel, misal PP, Pp, pp (Clark et al., 2018).</li>
+          <li><b>Fenotipe</b> — ciri yang dapat diamati (Clark et al., 2018).</li>
+          <li><b>Sifat dominan</b> — tampak bila ada alel kapital (Singh, 2023).</li>
+          <li><b>Sifat resesif</b> — tampak bila dua alel kecil (Singh, 2023).</li>
+          <li><b>Homozigot</b> — dua alel sama (PP/pp) (Clark et al., 2018).</li>
+          <li><b>Heterozigot</b> — dua alel berbeda (Pp) (Clark et al., 2018).</li>
+          <li><b>Parental (P)</b> — generasi induk (Singh, 2023).</li>
+          <li><b>Filial (F)</b> — keturunan (F1, F2) (Singh, 2023).</li>
+          <li><b>Gamet (G)</b> — sel kelamin pembawa satu alel (Clark et al., 2018).</li>
+        </ol>`,
       ttsText:'Bagian B. Istilah-istilah dalam pewarisan sifat. Gen adalah materi genetik pembawa sifat. Alel adalah bentuk alternatif gen. Genotipe adalah susunan alel. Fenotipe adalah ciri yang dapat diamati. Sifat dominan tampak bila ada alel kapital. Sifat resesif tampak bila dua alel kecil. Homozigot berarti dua alel sama, heterozigot dua alel berbeda. Parental adalah induk, Filial keturunan, Gamet sel kelamin pembawa satu alel.' },
-    { id:'C', title:'C. Hukum Mendel I: Persilangan Monohibrid', content:`
-      <h4>1. Pengertian Hukum Mendel I</h4>
-      <p>Hukum Mendel I disebut juga Hukum Segregasi atau Hukum Pemisahan Alel. Hukum ini menyatakan bahwa setiap individu memiliki sepasang alel untuk suatu gen. Ketika gamet terbentuk, pasangan alel tersebut akan berpisah sehingga setiap gamet hanya membawa satu alel. Prinsip ini menyebabkan keturunan memperoleh satu alel dari masing-masing induknya (Singh, 2023).</p>
-      <p>Pemisahan alel terjadi berkaitan dengan proses pembelahan meiosis, khususnya ketika pasangan kromosom homolog berpisah pada meiosis I. Alel suatu gen yang terletak pada kromosom homolog akan ikut terpisah menuju sel yang berbeda. Setiap gamet yang dihasilkan membawa satu anggota dari setiap pasangan alel (Clark et al., 2018). Menurut Mustami dan Muthiadin (2021), proses meiosis berperan dalam pembentukan sel kelamin yang membawa setengah jumlah kromosom dari sel tubuh.</p>
-      <h4>2. Pengertian Persilangan Monohibrid</h4>
-      <p>Persilangan monohibrid merupakan persilangan antara dua individu yang memperhatikan satu sifat beda. Sifat yang diamati dapat berupa warna bunga, bentuk biji, atau tinggi tanaman. Persilangan ini digunakan untuk mempelajari pewarisan satu pasangan alel dari induk kepada keturunannya (Clark et al., 2018).</p>
-      <p>Persilangan monohibrid melibatkan satu lokus gen dengan dua alel yang diamati, misalnya P dan p untuk warna bunga. Alel P dapat menunjukkan sifat bunga ungu yang dominan, sedangkan alel p menunjukkan sifat bunga putih yang resesif. Individu dengan genotipe PP dan Pp akan memiliki bunga ungu, sedangkan individu dengan genotipe pp akan memiliki bunga putih (Mustami & Muthiadin, 2021).</p>
-      <h4>3. Proses Persilangan Monohibrid</h4>
-      <p><b>a. Persilangan induk (P) untuk menghasilkan F1</b><br>Tanaman berbunga ungu homozigot dominan disilangkan dengan tanaman berbunga putih homozigot resesif. Genotipe induknya adalah PP × pp. Tanaman pertama menghasilkan gamet P, sedangkan tanaman kedua menghasilkan gamet p. Pertemuan kedua gamet tersebut menghasilkan keturunan F1 dengan genotipe Pp (Clark et al., 2018). Seluruh keturunan F1 memiliki genotipe Pp atau heterozigot. Fenotipe yang muncul adalah bunga ungu karena alel P bersifat dominan terhadap alel p. Alel resesif tetap terdapat dalam susunan genetik keturunan, meskipun sifatnya tidak tampak pada fenotipe (Mustami & Muthiadin, 2021).</p>
-      <p><b>b. Persilangan sesama F1 untuk menghasilkan F2</b><br>Tanaman F1 yang memiliki genotipe Pp kemudian disilangkan dengan tanaman F1 lainnya yang juga memiliki genotipe Pp. Masing-masing induk menghasilkan dua jenis gamet, yaitu P dan p. Pertemuan gamet tersebut memungkinkan terbentuknya keturunan dengan genotipe PP, Pp, dan pp (Singh, 2023). Proses pembentukan gamet menyebabkan alel P dan p memiliki peluang yang sama untuk masuk ke dalam gamet. Peristiwa tersebut menjadi dasar munculnya variasi kombinasi alel pada keturunan F2 (Suza & Lee, 2021).</p>
-      <h4>4. Diagram Persilangan Monohibrid</h4>
-      <p>Diagram persilangan dapat dibuat menggunakan diagram Punnett. Diagram ini digunakan untuk menunjukkan kemungkinan kombinasi alel dari gamet kedua induk sehingga genotipe dan fenotipe keturunan dapat diperkirakan. Setiap baris dan kolom menunjukkan gamet yang mungkin dihasilkan oleh masing-masing induk (Clark et al., 2018).</p>
-      <div class="punnett-wrap"><table class="punnett-table">
-        <tr><th>Gamet</th><th>P</th><th>p</th></tr>
-        <tr><th>P</th><td class="gen-dominant">PP</td><td class="gen-hetero">Pp</td></tr>
-        <tr><th>p</th><td class="gen-hetero">Pp</td><td class="gen-recessive">pp</td></tr>
-      </table></div>
-      <p>Diagram tersebut menghasilkan empat kemungkinan kombinasi genotipe, yaitu PP, Pp, Pp, dan pp. Kombinasi tersebut memperlihatkan bahwa sifat resesif berupa bunga putih dapat muncul kembali pada keturunan F2 apabila individu memiliki genotipe pp (Mustami & Muthiadin, 2021).</p>
-      <h4>5. Perbandingan Genotipe dan Fenotipe Keturunan</h4>
-      <p>Hasil persilangan Pp × Pp menghasilkan tiga kemungkinan genotipe, yaitu PP, Pp, dan pp. Jumlah kemungkinan masing-masing genotipe adalah satu PP, dua Pp, dan satu pp. Dengan demikian, perbandingan genotipe keturunannya adalah <b>1 PP : 2 Pp : 1 pp</b> (Clark et al., 2018).</p>
-      <p>Perbandingan fenotipe diperoleh dengan mengelompokkan genotipe berdasarkan sifat yang tampak. Genotipe PP dan Pp menghasilkan bunga ungu karena memiliki alel dominan P, sedangkan genotipe pp menghasilkan bunga putih karena tidak memiliki alel dominan. Perbandingan fenotipe keturunannya adalah <b>3 bunga ungu : 1 bunga putih</b> (Singh, 2023).</p>
-      <p>Perbandingan 3:1 menunjukkan bahwa dari empat kemungkinan keturunan, tiga bagian diperkirakan memiliki bunga ungu dan satu bagian memiliki bunga putih. Jika dinyatakan dalam persentase, sekitar 75% keturunan diperkirakan berbunga ungu dan 25% berbunga putih. Angka tersebut merupakan peluang teoretis sehingga hasil pengamatan pada keturunan dalam jumlah terbatas dapat berbeda dari perbandingan yang diharapkan (Clark et al., 2018).</p>
-      <h4>Contoh Soal: Biji Bulat vs Keriput</h4>
-      <div class="data-genetik">R = biji bulat (dominan)<br>r = biji keriput (resesif)<br>P: RR × rr → F1: Rr (biji bulat)<br>F1 × F1: Rr × Rr → F2: RR, Rr, Rr, rr<br>Rasio genotipe: 1 : 2 : 1 | Rasio fenotipe: 3 : 1</div>`,
+    { id:'C', title:'C. Hukum Mendel I: Persilangan Monohibrid',
+      video:{ type:'drive', id:'', caption:'' },
+      content:`
+        <h4>1. Pengertian Hukum Mendel I</h4>
+        <p>Hukum Mendel I (Hukum Segregasi) menyatakan setiap individu memiliki sepasang alel untuk suatu gen. Saat gamet terbentuk, pasangan alel berpisah sehingga setiap gamet membawa satu alel (Singh, 2023).</p>
+        <h4>2. Pengertian Persilangan Monohibrid</h4>
+        <p>Persilangan monohibrid memperhatikan <b>satu sifat beda</b>. Contohnya warna bunga ungu (P dominan) dan putih (p resesif). Genotipe PP dan Pp berbunga ungu, pp berbunga putih (Mustami & Muthiadin, 2021).</p>
+        <h4>3. Proses Persilangan Monohibrid</h4>
+        <p><b>a. Persilangan induk (P)</b>: PP × pp → gamet P dan p → F1 semua Pp (bunga ungu).</p>
+        <p><b>b. Persilangan sesama F1</b>: Pp × Pp → gamet P dan p dari masing-masing induk → F2 bergenotipe PP, Pp, Pp, pp (Singh, 2023).</p>
+        <h4>4. Diagram Persilangan Monohibrid</h4>
+        <div class="punnett-wrap"><table class="punnett-table">
+          <tr><th>Gamet</th><th>P</th><th>p</th></tr>
+          <tr><th>P</th><td class="gen-dominant">PP</td><td class="gen-hetero">Pp</td></tr>
+          <tr><th>p</th><td class="gen-hetero">Pp</td><td class="gen-recessive">pp</td></tr>
+        </table></div>
+        <h4>5. Perbandingan Genotipe dan Fenotipe Keturunan</h4>
+        <p>Genotipe: <b>1 PP : 2 Pp : 1 pp</b> (Clark et al., 2018).</p>
+        <p>Fenotipe: <b>3 ungu : 1 putih</b> (Singh, 2023).</p>
+        <h4>Contoh Soal: Biji Bulat vs Keriput</h4>
+        <div class="data-genetik">R = biji bulat (dominan)<br>r = biji keriput (resesif)<br>P: RR × rr → F1: Rr<br>F1 × F1: Rr × Rr → F2: RR, Rr, Rr, rr<br>Rasio genotipe: 1 : 2 : 1 | Rasio fenotipe: 3 : 1</div>`,
       ttsText:'Bagian C. Hukum Mendel Satu, persilangan monohibrid. Hukum Segregasi menyatakan pasangan alel berpisah saat pembentukan gamet. Monohibrid memperhatikan satu sifat beda. Induk PP disilang pp menghasilkan F1 semua Pp bunga ungu. F1 disilang sesamanya menghasilkan F2 rasio genotipe satu PP banding dua Pp banding satu pp, fenotipe tiga ungu banding satu putih.' },
-    { id:'D', title:'D. Hukum Mendel II: Persilangan Dihibrid', content:`
-      <h4>1. Pengertian Hukum Mendel II</h4>
-      <p>Hukum Mendel II disebut juga Hukum Asortasi Bebas atau Hukum Pengelompokan Alel Secara Bebas. Hukum ini menyatakan bahwa alel dari suatu pasangan gen dapat bergabung dengan alel dari pasangan gen lainnya secara bebas ketika gamet terbentuk. Prinsip tersebut menjelaskan bagaimana dua sifat berbeda dapat diwariskan dalam berbagai kombinasi kepada keturunannya (Singh, 2023).</p>
-      <p>Asortasi bebas berkaitan dengan proses meiosis I, ketika pasangan kromosom homolog tersusun secara acak sebelum berpisah menuju sel yang berbeda. Susunan tersebut memungkinkan terbentuknya berbagai kombinasi kromosom dan alel dalam gamet. Prinsip ini berlaku pada gen-gen yang mengalami pengelompokan bebas, seperti gen yang terletak pada kromosom berbeda (Clark et al., 2018). Pembentukan gamet melalui meiosis menghasilkan sel kelamin dengan satu set kromosom. Kombinasi kromosom yang diterima setiap gamet dapat berbeda karena susunan kromosom homolog pada proses meiosis berlangsung secara acak (Mustami & Muthiadin, 2021).</p>
-      <h4>2. Pengertian Persilangan Dihibrid</h4>
-      <p>Persilangan dihibrid merupakan persilangan antara dua individu dengan memperhatikan dua sifat beda sekaligus. Contohnya adalah persilangan tanaman kacang ercis yang diamati berdasarkan warna biji dan bentuk biji. Persilangan ini digunakan untuk mempelajari pewarisan dua pasangan gen secara bersamaan (Clark et al., 2018).</p>
-      <p>Pada contoh persilangan tersebut, simbol Y digunakan untuk menunjukkan alel biji berwarna kuning yang dominan, sedangkan y menunjukkan alel biji berwarna hijau yang resesif. Simbol R menunjukkan alel biji berbentuk bulat yang dominan, sedangkan r menunjukkan alel biji berbentuk keriput yang resesif (Singh, 2023). Genotipe YyRr menunjukkan individu yang memiliki biji berwarna kuning dan berbentuk bulat. Individu tersebut mempunyai dua pasangan alel, yaitu Yy yang mengatur warna biji dan Rr yang mengatur bentuk biji. Kedua pasangan alel dapat menghasilkan beberapa kombinasi gamet ketika proses meiosis berlangsung (Suza & Lee, 2021).</p>
-      <h4>3. Proses Persilangan Dihibrid</h4>
-      <p><b>a. Persilangan induk (P) untuk menghasilkan F1</b><br>Tanaman kacang ercis berbiji kuning dan bulat homozigot dominan disilangkan dengan tanaman berbiji hijau dan keriput homozigot resesif. Genotipe induknya adalah YYRR × yyrr. Tanaman pertama menghasilkan gamet YR, sedangkan tanaman kedua menghasilkan gamet yr. Pertemuan kedua gamet tersebut menghasilkan keturunan F1 dengan genotipe YyRr (Singh, 2023). Seluruh keturunan F1 memiliki genotipe YyRr dan fenotipe biji kuning serta bulat. Kondisi tersebut terjadi karena setiap individu F1 memiliki alel dominan Y untuk warna biji dan alel dominan R untuk bentuk biji. Kedua sifat dominan tersebut tampak pada fenotipe keturunan F1 (Clark et al., 2018).</p>
-      <p><b>b. Persilangan sesama F1 untuk menghasilkan F2</b><br>Tanaman F1 dengan genotipe YyRr disilangkan dengan tanaman F1 lainnya yang memiliki genotipe sama. Masing-masing induk memiliki dua pasangan alel, yaitu Yy dan Rr. Ketika gamet terbentuk, alel dari setiap pasangan gen berpisah dan dapat bergabung dalam empat kombinasi, yaitu YR, Yr, yR, dan yr (Singh, 2023). Keempat kombinasi gamet tersebut terbentuk karena alel dari pasangan gen yang berbeda mengalami asortasi bebas. Proses ini memungkinkan setiap gamet membawa kombinasi alel yang berbeda, sehingga keturunan yang dihasilkan dapat memiliki variasi genotipe dan fenotipe (Suza & Lee, 2021).</p>
-      <h4>4. Diagram Persilangan Dihibrid</h4>
-      <p>Diagram persilangan dihibrid dapat dibuat menggunakan diagram Punnett berukuran 4 × 4. Masing-masing induk dengan genotipe YyRr menghasilkan empat jenis gamet, yaitu YR, Yr, yR, dan yr. Keempat jenis gamet dari setiap induk kemudian dikombinasikan untuk mengetahui kemungkinan genotipe keturunannya (Clark et al., 2018).</p>
-      <div class="punnett-wrap"><table class="punnett-table">
-        <tr><th>Gamet</th><th>YR</th><th>Yr</th><th>yR</th><th>yr</th></tr>
-        <tr><th>YR</th><td>YYRR</td><td>YYRr</td><td>YyRR</td><td>YyRr</td></tr>
-        <tr><th>Yr</th><td>YYRr</td><td>YYrr</td><td>YyRr</td><td>Yyrr</td></tr>
-        <tr><th>yR</th><td>YyRR</td><td>YyRr</td><td>yyRR</td><td>yyRr</td></tr>
-        <tr><th>yr</th><td>YyRr</td><td>Yyrr</td><td>yyRr</td><td>yyrr</td></tr>
-      </table></div>
-      <p>Diagram tersebut menghasilkan 16 kemungkinan kombinasi genotipe keturunan. Setiap kotak menunjukkan satu kemungkinan kombinasi alel dari gamet kedua induk. Hasil persilangan selanjutnya dikelompokkan berdasarkan fenotipe yang muncul pada keturunan F2 (Singh, 2023).</p>
-      <h4>5. Perbandingan Fenotipe Keturunan</h4>
-      <p>Berdasarkan diagram persilangan YyRr × YyRr, diperoleh empat kelompok fenotipe. Kelompok pertama adalah biji kuning dan bulat (Y_R_) sebanyak 9 bagian, kelompok kedua biji kuning dan keriput (Y_rr) sebanyak 3 bagian. Kelompok ketiga biji hijau dan bulat (yyR_) sebanyak 3 bagian, serta kelompok keempat biji hijau dan keriput (yyrr) sebanyak 1 bagian (Clark et al., 2018).</p>
-      <p>Perbandingan fenotipe keturunan F2 adalah <b>9 : 3 : 3 : 1</b>. Perbandingan tersebut menunjukkan bahwa dari 16 kemungkinan keturunan, sembilan bagian diperkirakan memiliki biji kuning dan bulat, tiga bagian biji kuning dan keriput, tiga bagian biji hijau dan bulat, serta satu bagian biji hijau dan keriput (Singh, 2023). Rasio 9:3:3:1 berlaku pada persilangan dihibrid dengan dominansi penuh dan kedua pasangan gen mengalami asortasi bebas. Gen-gen yang terletak berdekatan pada kromosom yang sama dapat cenderung diwariskan bersama sehingga hasil persilangannya tidak selalu mengikuti rasio tersebut (Clark et al., 2018).</p>
-      <h4>Contoh Soal</h4>
-      <div class="data-genetik">R = biji bulat (dominan) | r = biji keriput (resesif)<br>Y = biji kuning (dominan) | y = biji hijau (resesif)<br>P: RRYY × rryy → F1: seluruhnya RrYy<br>F1 × F1: RrYy × RrYy<br>Gamet: RY, Ry, rY, ry<br>Rasio fenotipe F2: 9 bulat kuning : 3 bulat hijau : 3 keriput kuning : 1 keriput hijau</div>`,
-      ttsText:'Bagian D. Hukum Mendel Dua, persilangan dihibrid. Hukum Asortasi Bebas menyatakan alel dari gen berbeda berpasangan bebas saat gamet terbentuk. Contohnya warna biji kuning Y dominan hijau y resesif, bentuk bulat R dominan keriput r resesif. Persilangan YYRR dengan yyrr menghasilkan F1 YyRr. F1 disilang sesamanya menghasilkan 16 kombinasi dengan rasio fenotipe sembilan banding tiga banding tiga banding satu.' }
+    { id:'D', title:'D. Hukum Mendel II: Persilangan Dihibrid',
+      video:{ type:'drive', id:'', caption:'' },
+      content:`
+        <h4>1. Pengertian Hukum Mendel II</h4>
+        <p>Hukum Mendel II (Hukum Asortasi Bebas) menyatakan alel dari pasangan gen berbeda dapat bergabung bebas saat gamet terbentuk (Singh, 2023).</p>
+        <h4>2. Pengertian Persilangan Dihibrid</h4>
+        <p>Persilangan dihibrid memperhatikan <b>dua sifat beda</b>. Contoh: warna biji (Y kuning dominan, y hijau resesif) dan bentuk biji (R bulat dominan, r keriput resesif) (Clark et al., 2018).</p>
+        <h4>3. Proses Persilangan Dihibrid</h4>
+        <p><b>a. Persilangan induk (P)</b>: YYRR × yyrr → gamet YR dan yr → F1 semua YyRr (biji kuning bulat).</p>
+        <p><b>b. Persilangan sesama F1</b>: YyRr × YyRr → masing-masing induk menghasilkan 4 gamet: YR, Yr, yR, yr (Singh, 2023).</p>
+        <h4>4. Diagram Persilangan Dihibrid</h4>
+        <div class="punnett-wrap"><table class="punnett-table">
+          <tr><th>Gamet</th><th>YR</th><th>Yr</th><th>yR</th><th>yr</th></tr>
+          <tr><th>YR</th><td>YYRR</td><td>YYRr</td><td>YyRR</td><td>YyRr</td></tr>
+          <tr><th>Yr</th><td>YYRr</td><td>YYrr</td><td>YyRr</td><td>Yyrr</td></tr>
+          <tr><th>yR</th><td>YyRR</td><td>YyRr</td><td>yyRR</td><td>yyRr</td></tr>
+          <tr><th>yr</th><td>YyRr</td><td>Yyrr</td><td>yyRr</td><td>yyrr</td></tr>
+        </table></div>
+        <h4>5. Perbandingan Fenotipe Keturunan</h4>
+        <p>Perbandingan fenotipe F2: <b>9 : 3 : 3 : 1</b> (Clark et al., 2018). Berlaku pada dominansi penuh & asortasi bebas.</p>
+        <h4>Contoh Soal</h4>
+        <div class="data-genetik">P: RRYY × rryy → F1: RrYy<br>F1 × F1: RrYy × RrYy<br>Gamet: RY, Ry, rY, ry<br>Rasio fenotipe F2: 9 bulat kuning : 3 bulat hijau : 3 keriput kuning : 1 keriput hijau</div>`,
+      ttsText:'Bagian D. Hukum Mendel Dua, persilangan dihibrid. Hukum Asortasi Bebas menyatakan alel dari gen berbeda berpasangan bebas saat gamet terbentuk. Persilangan YYRR dengan yyrr menghasilkan F1 YyRr. F1 disilang sesamanya menghasilkan 16 kombinasi dengan rasio fenotipe sembilan banding tiga banding tiga banding satu.' }
   ];
 
   function renderTab() {
     const active = sections.find(s => s.id === window.__libTab) || sections[0];
     const cleanTts = (active.ttsText || '').replace(/'/g, '').replace(/"/g, '');
+
+    const hasVideo = !!(active.video && active.video.id);
+    const videoBtnHtml = hasVideo
+      ? `<button class="btn-video" onclick="openVideoModal('${active.video.id}', '${active.title.replace(/'/g,'')}', '${(active.video.caption||'').replace(/'/g,'')}', '${active.video.type||'drive'}')">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          Tonton Video
+        </button>`
+      : '';
+
     c.innerHTML = `
       <div class="lib-tabs">
         ${sections.map(s => `<button class="lib-tab ${s.id===window.__libTab?'active':''}" data-libtab="${s.id}">${s.title.split('.')[0]}. ${s.title.split('. ')[1].split(':')[0]}</button>`).join('')}
@@ -573,6 +879,7 @@ function renderLibrary() {
             <span class="tts-label">Dengarkan</span>
           </button>
           <button class="btn-tts" onclick="stopTTS()">Berhenti</button>
+          ${videoBtnHtml}
         </div>
         <h3>${active.title}</h3>
         ${active.content}
@@ -609,7 +916,7 @@ function librarySpeak(text, btnId) {
     utt.onend = () => { STATE.ttsPlayingId = null; updateTTSButtons(); };
     utt.onerror = () => { STATE.ttsPlayingId = null; updateTTSButtons(); };
     window.speechSynthesis.speak(utt);
-    showToast('Membacakan materi... klik Berhenti untuk berhenti', 'info', 2000);
+    showToast('Membacakan materi...', 'info', 2000);
   }, 120);
 }
 
@@ -646,76 +953,44 @@ function renderLibQuiz(key, questions, title) {
   render();
 }
 
-/* ================= LAB: RAK BUNGA PUZZLE + PUNNETT PUZZLE ================= */
-const LAB = {
-  mode: 'mono',
-  father: 'Pp',
-  mother: 'Pp',
-  generated: false,
-  // untuk puzzle rak bunga
-  f1Answer: [],   // array warna: 'purple' | 'white'
-  f2Answer: [],
-  f1Filled: [],   // warna pilihan siswa: 'purple' | 'white' | null
-  f2Filled: [],
-  // untuk puzzle Punnett
-  puzzleCells: [],
-  puzzleBank: [],
-  puzzleSelected: null,
-  puzzleStarted: false
-};
+/* ================= LAB: RAK BUNGA + PUNNETT PUZZLE ================= */
+const LAB = { mode: 'mono', father: 'Pp', mother: 'Pp', generated: false, f1Answer: [], f2Answer: [], f1Filled: [null,null,null,null], f2Filled: [null,null,null,null], puzzleCells: [], puzzleBank: [], puzzleSelected: null, puzzleStarted: false };
 
 function renderLabGreenhouse() {
-  const c = document.getElementById('labContainer');
-  if (!c) return;
-
-  const modeOpts = `
-    <div class="form-group" style="margin-bottom:10px;">
-      <label style="font-size:.78rem;font-weight:700;color:#475569;">Mode</label>
-      <select onchange="LAB.mode=this.value; LAB.generated=false; resetLabPuzzle(); renderLabGreenhouse();">
-        <option value="mono" ${LAB.mode==='mono'?'selected':''}>Monohibrid (Warna Bunga: P/p)</option>
-        <option value="di" ${LAB.mode==='di'?'selected':''}>Dihibrid (Warna & Bentuk: P/p, R/r)</option>
-      </select>
-    </div>`;
-  const fatherOpts = (LAB.mode==='mono'?['PP','Pp','pp']:['PPRR','PpRR','PpRr','pprr'])
-    .map(g=>`<option ${LAB.father===g?'selected':''}>${g}</option>`).join('');
-  const motherOpts = (LAB.mode==='mono'?['PP','Pp','pp']:['PPRR','PpRR','PpRr','pprr'])
-    .map(g=>`<option ${LAB.mother===g?'selected':''}>${g}</option>`).join('');
-
-  c.innerHTML = `
-    <div class="lab-greenhouse">
-      <div class="lab-gh-header">
-        <div>
-          <h3>Genetic Lab: Rumah Kaca Persilangan</h3>
-          <p>Pilih genotipe induk lalu klik <b>Jalankan Simulasi</b>. Setelah itu <b>tebak warna bunga</b> di rak F1 &amp; F2, lalu selesaikan <b>Puzzle Punnett Square</b> di bawah!</p>
-        </div>
-        <div class="gh-traits-bank">
-          <div class="gh-traits-title">Traits Bank</div>
-          <div class="gh-trait-row">
-            <div class="gh-trait-item"><div class="gh-trait-swatch purple"></div>Ungu (dominan)</div>
-            <div class="gh-trait-item"><div class="gh-trait-swatch white"></div>Putih (resesif)</div>
-          </div>
-        </div>
+  const c = document.getElementById('labContainer'); if (!c) return;
+  const modeOpts = `<div class="form-group" style="margin-bottom:10px;"><label style="font-size:.78rem;font-weight:700;color:#475569;">Mode</label>
+    <select onchange="LAB.mode=this.value; LAB.generated=false; resetLabPuzzle(); renderLabGreenhouse();">
+      <option value="mono" ${LAB.mode==='mono'?'selected':''}>Monohibrid (Warna Bunga: P/p)</option>
+      <option value="di" ${LAB.mode==='di'?'selected':''}>Dihibrid (Warna & Bentuk: P/p, R/r)</option>
+    </select></div>`;
+  const fatherOpts = (LAB.mode==='mono'?['PP','Pp','pp']:['PPRR','PpRR','PpRr','pprr']).map(g=>`<option ${LAB.father===g?'selected':''}>${g}</option>`).join('');
+  const motherOpts = (LAB.mode==='mono'?['PP','Pp','pp']:['PPRR','PpRR','PpRr','pprr']).map(g=>`<option ${LAB.mother===g?'selected':''}>${g}</option>`).join('');
+  c.innerHTML = `<div class="lab-greenhouse">
+    <div class="lab-gh-header">
+      <div><h3>Genetic Lab: Rumah Kaca Persilangan</h3>
+        <p>Pilih genotipe induk lalu klik <b>Jalankan Simulasi</b>. Tebak warna bunga di rak F1 &amp; F2, lalu selesaikan <b>Puzzle Punnett Square</b> di bawah!</p></div>
+      <div class="gh-traits-bank"><div class="gh-traits-title">Traits Bank</div>
+        <div class="gh-trait-row">
+          <div class="gh-trait-item"><div class="gh-trait-swatch purple"></div>Ungu (dominan)</div>
+          <div class="gh-trait-item"><div class="gh-trait-swatch white"></div>Putih (resesif)</div>
+        </div></div>
+    </div>
+    <div class="lab-gh-grid">
+      <div class="lab-gh-shelf-area">${LAB.generated ? renderGreenhouseShelf() : '<p style="text-align:center;color:#0C4A6E;font-weight:600;padding:30px;">Klik Jalankan Simulasi untuk melihat bunga-bunga hasil persilangan.</p>'}</div>
+      <div class="lab-gh-controls"><h4>Kontrol Persilangan</h4>${modeOpts}
+        <label style="font-size:.78rem;font-weight:700;color:#475569;">Genotipe Ayah</label>
+        <select onchange="LAB.father=this.value; LAB.generated=false; resetLabPuzzle(); renderLabGreenhouse();">${fatherOpts}</select>
+        <label style="font-size:.78rem;font-weight:700;color:#475569;">Genotipe Ibu</label>
+        <select onchange="LAB.mother=this.value; LAB.generated=false; resetLabPuzzle(); renderLabGreenhouse();">${motherOpts}</select>
+        <button class="btn btn-primary btn-block" onclick="LAB.generated=true; initLabPuzzle(); renderLabGreenhouse();">Jalankan Simulasi</button>
       </div>
-      <div class="lab-gh-grid">
-        <div class="lab-gh-shelf-area">
-          ${LAB.generated ? renderGreenhouseShelf() : '<p style="text-align:center;color:#0C4A6E;font-weight:600;padding:30px;">Klik Jalankan Simulasi untuk melihat bunga-bunga hasil persilangan.</p>'}
-        </div>
-        <div class="lab-gh-controls">
-          <h4>Kontrol Persilangan</h4>
-          ${modeOpts}
-          <label style="font-size:.78rem;font-weight:700;color:#475569;">Genotipe Ayah</label>
-          <select onchange="LAB.father=this.value; LAB.generated=false; resetLabPuzzle(); renderLabGreenhouse();">${fatherOpts}</select>
-          <label style="font-size:.78rem;font-weight:700;color:#475569;">Genotipe Ibu</label>
-          <select onchange="LAB.mother=this.value; LAB.generated=false; resetLabPuzzle(); renderLabGreenhouse();">${motherOpts}</select>
-          <button class="btn btn-primary btn-block" onclick="LAB.generated=true; initLabPuzzle(); renderLabGreenhouse();">Jalankan Simulasi</button>
-        </div>
-      </div>
-      <div class="lab-puzzle-section">
-        <h3>Puzzle Punnett Square</h3>
-        <p>Klik kotak warna di <b>Bank Alel</b>, lalu klik kotak kosong di Punnett Square. Klik <b>Periksa Jawaban</b> untuk mengecek semuanya (rak bunga + Punnett).</p>
-        <div id="labPuzzleBody"></div>
-      </div>
-    </div>`;
+    </div>
+    <div class="lab-puzzle-section">
+      <h3>Puzzle Punnett Square</h3>
+      <p>Klik kotak warna di <b>Bank Alel</b>, lalu klik kotak kosong di Punnett Square. Klik <b>Periksa Jawaban</b> untuk mengecek semuanya.</p>
+      <div id="labPuzzleBody"></div>
+    </div>
+  </div>`;
   renderLabPuzzleBody();
 }
 
@@ -735,7 +1010,6 @@ function renderFlowerSvg(isPurple) {
   </svg>`;
 }
 
-/* Pot untuk Parental (tampil penuh, bukan puzzle) */
 function renderPotParental(genotype, mode) {
   const g1 = genotype[0], g2 = genotype[1];
   const b1 = g1 === g1.toUpperCase() ? 'purple' : 'white';
@@ -746,7 +1020,6 @@ function renderPotParental(genotype, mode) {
     <div class="gh-pot-geno">${genotype}</div></div>`;
 }
 
-/* Pot untuk F1/F2 (puzzle: siswa memilih warna) */
 function renderPotPuzzle(level, idx) {
   const filled = level === 'f1' ? LAB.f1Filled[idx] : LAB.f2Filled[idx];
   const flowerSvg = filled ? renderFlowerSvg(filled === 'purple') : `<svg class="gh-flower" viewBox="0 0 60 66"><circle cx="30" cy="34" r="24" fill="#E5E7EB" stroke="#9CA3AF" stroke-width="2"/><text x="30" y="42" text-anchor="middle" font-size="22" font-weight="800" fill="#6B7280">?</text></svg>`;
@@ -759,7 +1032,6 @@ function renderPotPuzzle(level, idx) {
 
 function togglePotColor(level, idx) {
   const arr = level === 'f1' ? LAB.f1Filled : LAB.f2Filled;
-  // Cycle: null -> purple -> white -> null
   const cur = arr[idx];
   arr[idx] = cur === null || cur === undefined ? 'purple' : cur === 'purple' ? 'white' : null;
   renderLabGreenhouse();
@@ -767,85 +1039,44 @@ function togglePotColor(level, idx) {
 
 function renderGreenhouseShelf() {
   const mode = LAB.mode, father = LAB.father, mother = LAB.mother;
-
-  // Hitung keturunan
-  const offspring = mode === 'mono'
-    ? MissionGame.crossMono(father, mother)
-    : MissionGame.crossDi(father, mother);
-
+  const offspring = mode === 'mono' ? MissionGame.crossMono(father, mother) : MissionGame.crossDi(father, mother);
   const f1List = offspring.slice(0, 4);
-  const f2List = mode === 'mono'
-    ? MissionGame.crossMono(f1List[0].genotype, f1List[0].genotype).slice(0, 4)
-    : MissionGame.crossDi(f1List[0].genotype, f1List[0].genotype).slice(0, 4);
-
-  // Warna yang benar
-  LAB.f1Answer = f1List.map(o => {
-    const isPurple = o.genotype.includes('P') || (mode==='di' && o.genotype.includes('R'));
-    return isPurple ? 'purple' : 'white';
-  });
-  LAB.f2Answer = f2List.map(o => {
-    const isPurple = o.genotype.includes('P') || (mode==='di' && o.genotype.includes('R'));
-    return isPurple ? 'purple' : 'white';
-  });
-
-  // Render
+  const f2List = mode === 'mono' ? MissionGame.crossMono(f1List[0].genotype, f1List[0].genotype).slice(0, 4) : MissionGame.crossDi(f1List[0].genotype, f1List[0].genotype).slice(0, 4);
+  LAB.f1Answer = f1List.map(o => (o.genotype.includes('P') || (mode==='di' && o.genotype.includes('R'))) ? 'purple' : 'white');
+  LAB.f2Answer = f2List.map(o => (o.genotype.includes('P') || (mode==='di' && o.genotype.includes('R'))) ? 'purple' : 'white');
   return `
-    <div class="gh-shelf-row">
-      <div class="gh-shelf-title">Parental Generation (P) — sudah ditentukan</div>
-      <div class="gh-pots">${renderPotParental(father, mode)}${renderPotParental(mother, mode)}</div>
-    </div>
-    <div class="gh-shelf-row">
-      <div class="gh-shelf-title">First Generation Offspring (F1) — klik tiap pot untuk tebak warna</div>
-      <div class="gh-pots">${f1List.map((o, i) => renderPotPuzzle('f1', i)).join('')}</div>
-    </div>
-    <div class="gh-shelf-row">
-      <div class="gh-shelf-title">Second Generation Offspring (F2) — klik tiap pot untuk tebak warna</div>
-      <div class="gh-pots">${f2List.map((o, i) => renderPotPuzzle('f2', i)).join('')}</div>
-    </div>`;
+    <div class="gh-shelf-row"><div class="gh-shelf-title">Parental Generation (P) — sudah ditentukan</div>
+      <div class="gh-pots">${renderPotParental(father, mode)}${renderPotParental(mother, mode)}</div></div>
+    <div class="gh-shelf-row"><div class="gh-shelf-title">First Generation Offspring (F1) — klik tiap pot untuk tebak warna</div>
+      <div class="gh-pots">${f1List.map((o, i) => renderPotPuzzle('f1', i)).join('')}</div></div>
+    <div class="gh-shelf-row"><div class="gh-shelf-title">Second Generation Offspring (F2) — klik tiap pot untuk tebak warna</div>
+      <div class="gh-pots">${f2List.map((o, i) => renderPotPuzzle('f2', i)).join('')}</div></div>`;
 }
 
-function resetLabPuzzle() {
-  LAB.f1Answer = []; LAB.f2Answer = [];
-  LAB.f1Filled = [null,null,null,null];
-  LAB.f2Filled = [null,null,null,null];
-  LAB.puzzleCells = []; LAB.puzzleBank = []; LAB.puzzleSelected = null; LAB.puzzleStarted = false;
-}
+function resetLabPuzzle() { LAB.f1Answer = []; LAB.f2Answer = []; LAB.f1Filled = [null,null,null,null]; LAB.f2Filled = [null,null,null,null]; LAB.puzzleCells = []; LAB.puzzleBank = []; LAB.puzzleSelected = null; LAB.puzzleStarted = false; }
 
 function initLabPuzzle() {
   const mode = LAB.mode;
   const gF = mode === 'mono' ? MissionGame.gametesMono(LAB.father) : MissionGame.gametesDi(LAB.father);
   const gM = mode === 'mono' ? MissionGame.gametesMono(LAB.mother) : MissionGame.gametesDi(LAB.mother);
   LAB.puzzleCells = []; LAB.puzzleSelected = null;
-  for (let r = 0; r < gF.length; r++)
-    for (let c = 0; c < gM.length; c++)
-      LAB.puzzleCells.push({ row: r, col: c, value: null, correct: null });
+  for (let r = 0; r < gF.length; r++) for (let c = 0; c < gM.length; c++)
+    LAB.puzzleCells.push({ row: r, col: c, value: null, correct: null });
   LAB.puzzleBank = [
-    { id:'t1', value:'purple' }, { id:'t2', value:'purple' },
-    { id:'t3', value:'purple' }, { id:'t4', value:'purple' },
-    { id:'t5', value:'white' },  { id:'t6', value:'white' },
-    { id:'t7', value:'white' },  { id:'t8', value:'white' }
+    { id:'t1', value:'purple' }, { id:'t2', value:'purple' }, { id:'t3', value:'purple' }, { id:'t4', value:'purple' },
+    { id:'t5', value:'white' }, { id:'t6', value:'white' }, { id:'t7', value:'white' }, { id:'t8', value:'white' }
   ];
-  LAB.f1Filled = [null,null,null,null];
-  LAB.f2Filled = [null,null,null,null];
+  LAB.f1Filled = [null,null,null,null]; LAB.f2Filled = [null,null,null,null];
   LAB.puzzleStarted = true;
 }
 
 function renderLabPuzzleBody() {
-  const board = document.getElementById('labPuzzleBody');
-  if (!board) return;
-  if (!LAB.puzzleStarted) {
-    board.innerHTML = `<p style="text-align:center;color:#6D28D9;font-weight:600;padding:12px;">Klik <b>Jalankan Simulasi</b> terlebih dahulu untuk memulai puzzle.</p>`;
-    return;
-  }
+  const board = document.getElementById('labPuzzleBody'); if (!board) return;
+  if (!LAB.puzzleStarted) { board.innerHTML = `<p style="text-align:center;color:#6D28D9;font-weight:600;padding:12px;">Klik <b>Jalankan Simulasi</b> terlebih dahulu untuk memulai puzzle.</p>`; return; }
   const mode = LAB.mode;
   const gF = mode === 'mono' ? MissionGame.gametesMono(LAB.father) : MissionGame.gametesDi(LAB.father);
   const gM = mode === 'mono' ? MissionGame.gametesMono(LAB.mother) : MissionGame.gametesDi(LAB.mother);
-
-  const bankHtml = LAB.puzzleBank.map(t => `
-    <div class="puzzle-tile ${t.value} ${LAB.puzzleSelected===t.id?'selected':''}" onclick="selectPuzzleTile('${t.id}')">
-      ${t.value==='purple'?'U':'P'}
-    </div>`).join('');
-
+  const bankHtml = LAB.puzzleBank.map(t => `<div class="puzzle-tile ${t.value} ${LAB.puzzleSelected===t.id?'selected':''}" onclick="selectPuzzleTile('${t.id}')">${t.value==='purple'?'U':'P'}</div>`).join('');
   let tableHtml = `<table class="puzzle-punnett-table"><tr><th>👨\\👩</th>${gM.map(m=>`<th>${m}</th>`).join('')}</tr>`;
   for (let r = 0; r < gF.length; r++) {
     tableHtml += `<tr><th>${gF[r]}</th>`;
@@ -858,12 +1089,7 @@ function renderLabPuzzleBody() {
     tableHtml += '</tr>';
   }
   tableHtml += '</table>';
-
-  board.innerHTML = `
-    <div class="puzzle-bank-row">
-      <span class="puzzle-bank-label">Bank Alel:</span>
-      ${bankHtml || '<span style="color:#94A3B8;font-size:.82rem;">Semua kotak sudah dipakai.</span>'}
-    </div>
+  board.innerHTML = `<div class="puzzle-bank-row"><span class="puzzle-bank-label">Bank Alel:</span>${bankHtml || '<span style="color:#94A3B8;font-size:.82rem;">Semua kotak sudah dipakai.</span>'}</div>
     <div class="puzzle-punnett-wrap">${tableHtml}</div>
     <div class="puzzle-actions">
       <button class="btn btn-primary" onclick="checkLabPuzzle()">Periksa Jawaban</button>
@@ -886,27 +1112,16 @@ function placePuzzleTile(row, col) {
   renderLabPuzzleBody();
 }
 
-/* ============ PERIKSA JAWABAN: RAK BUNGA + PUNNETT ============ */
 function checkLabPuzzle() {
   const mode = LAB.mode;
   const gF = mode === 'mono' ? MissionGame.gametesMono(LAB.father) : MissionGame.gametesDi(LAB.father);
   const gM = mode === 'mono' ? MissionGame.gametesMono(LAB.mother) : MissionGame.gametesDi(LAB.mother);
 
-  // 1) Cek rak bunga F1 & F2
   let f1Correct = 0, f2Correct = 0, f1Total = LAB.f1Answer.length, f2Total = LAB.f2Answer.length;
   let potMarks = { f1: [], f2: [] };
-  LAB.f1Answer.forEach((ans, i) => {
-    const ok = LAB.f1Filled[i] === ans;
-    potMarks.f1.push(ok);
-    if (ok) f1Correct++;
-  });
-  LAB.f2Answer.forEach((ans, i) => {
-    const ok = LAB.f2Filled[i] === ans;
-    potMarks.f2.push(ok);
-    if (ok) f2Correct++;
-  });
+  LAB.f1Answer.forEach((ans, i) => { const ok = LAB.f1Filled[i] === ans; potMarks.f1.push(ok); if (ok) f1Correct++; });
+  LAB.f2Answer.forEach((ans, i) => { const ok = LAB.f2Filled[i] === ans; potMarks.f2.push(ok); if (ok) f2Correct++; });
 
-  // 2) Cek Punnett
   let allPunnettCorrect = true;
   LAB.puzzleCells.forEach(cell => {
     if (!cell.value) { allPunnettCorrect = false; cell.correct = null; return; }
@@ -925,9 +1140,7 @@ function checkLabPuzzle() {
     if (!ok) allPunnettCorrect = false;
   });
 
-  // Tandai pot dengan ✓/✗
   document.querySelectorAll('.lab-gh-shelf-area .gh-pots').forEach((pots, levelIdx) => {
-    // levelIdx 0 = Parental (skip), 1 = F1, 2 = F2
     if (levelIdx === 0) return;
     const marks = levelIdx === 1 ? potMarks.f1 : potMarks.f2;
     [...pots.children].forEach((pot, i) => {
@@ -943,22 +1156,15 @@ function checkLabPuzzle() {
   });
 
   renderLabPuzzleBody();
-
-  // Feedback
   const fb = document.getElementById('labPuzzleFeedback');
   const allPotCorrect = f1Correct === f1Total && f2Correct === f2Total;
   const allCorrect = allPotCorrect && allPunnettCorrect;
-
   const potReport = `F1: ${f1Correct}/${f1Total} benar · F2: ${f2Correct}/${f2Total} benar`;
   const punnettReport = allPunnettCorrect ? 'Punnett Square: ✓ benar semua' : 'Punnett Square: masih ada yang salah';
-
   if (allCorrect) {
-    fb.innerHTML = `<div class="puzzle-feedback success">
-      <b>✓ Benar semua!</b> Rak bunga & Punnett Square tepat.<br>
-      <i>${potReport} · ${punnettReport}</i><br><br>
-      <b>Penjelasan ilmiah:</b> Warna ungu muncul jika keturunan memiliki setidaknya satu alel dominan (huruf kapital, misalnya P atau R). Warna putih muncul jika kedua alel resesif (huruf kecil, pp atau rr). Rak bunga mengikuti Hukum Mendel I (Segregasi) — alel berpisah saat meiosis. Rasio fenotipe F2 untuk monohibrid Pp × Pp = 3 ungu : 1 putih. Untuk dihibrid PPRR × pprr → 9 : 3 : 3 : 1 pada generasi F2 (Hukum Mendel II — Asortasi Bebas).</div>`;
+    fb.innerHTML = `<div class="puzzle-feedback success"><b>✓ Benar semua!</b> Rak bunga & Punnett Square tepat.<br><i>${potReport} · ${punnettReport}</i><br><br>
+      <b>Penjelasan ilmiah:</b> Warna ungu muncul jika keturunan memiliki setidaknya satu alel dominan (huruf kapital). Warna putih muncul jika kedua alel resesif (huruf kecil). Rak bunga mengikuti Hukum Mendel I (Segregasi). Rasio F2 monohibrid Pp × Pp = 3 ungu : 1 putih. Untuk dihibrid PPRR × pprr → 9 : 3 : 3 : 1 pada F2 (Hukum Mendel II).</div>`;
   } else {
-    // Kunci untuk rak bunga
     const kunciF1 = LAB.f1Answer.map((a,i) => `F1-${i+1}: <b>${a==='purple'?'Ungu':'Putih'}</b>`).join(' · ');
     const kunciF2 = LAB.f2Answer.map((a,i) => `F2-${i+1}: <b>${a==='purple'?'Ungu':'Putih'}</b>`).join(' · ');
     const kunciPunnett = LAB.puzzleCells.map(cell => {
@@ -974,10 +1180,7 @@ function checkLabPuzzle() {
       }
       return `R${cell.row+1}K${cell.col+1}: <b>${expected}</b>`;
     }).join(' · ');
-
-    fb.innerHTML = `<div class="puzzle-feedback error">
-      <b>✗ Belum tepat semua.</b><br>
-      ${potReport}<br>${punnettReport}<br><br>
+    fb.innerHTML = `<div class="puzzle-feedback error"><b>✗ Belum tepat semua.</b><br>${potReport}<br>${punnettReport}<br><br>
       <b>Kunci rak bunga:</b><br>${kunciF1}<br>${kunciF2}<br><br>
       <b>Kunci Punnett Square:</b><br>${kunciPunnett}<br><br>
       <b>Penjelasan ilmiah:</b> Warna ungu = ada alel dominan (kapital). Warna putih = kedua alel resesif (kecil). Rak bunga mengikuti Hukum Mendel I (Segregasi alel saat meiosis). Rasio F2 monohibrid Pp × Pp = 3 ungu : 1 putih. Dihibrid F1 × F1 = 9 : 3 : 3 : 1 (Hukum Mendel II).</div>`;
@@ -1024,7 +1227,7 @@ function renderMissionGame() {
         <button class="btn btn-outline" onclick="goToPage('dashboard')">Dashboard</button>
       </div>
       <button class="mg-casefile-answer-btn" onclick="openCaseFileAnswer()">📝 Jawab Pertanyaan Case File</button>
-      <p style="font-size:.78rem;color:var(--text-light);margin-top:8px;">Jawabanmu akan otomatis muncul di <b>Mission Report</b> untuk dipresentasikan bersama kelompok.</p>
+      <p style="font-size:.78rem;color:var(--text-light);margin-top:8px;">Jawabanmu akan otomatis muncul di <b>Mission Report</b>.</p>
     </div>`;
     return;
   }
@@ -1189,21 +1392,21 @@ async function submitMissionScore() {
   } catch (e) { console.warn('Gagal submit misi:', e.message); }
 }
 
-/* ================= JAWAB PERTANYAAN CASE FILE (LOKAL) ================= */
+/* ================= JAWAB PERTANYAAN CASE FILE (dengan TABEL PUNNETT) ================= */
 const CASE_FILE_QUESTIONS = {
   mission1: [
-    { id:'cf1_q1', q:'Tentukan kemungkinan gamet yang dihasilkan Ayah (Ff) dan Ibu (Ff).', hint:'Tulis gamet Ayah dan Ibu, misal: Ayah F dan f, Ibu F dan f.' },
-    { id:'cf1_q2', q:'Buatlah tabel persilangan (kotak Punnett) dari Ff × Ff. Sebutkan genotipe yang mungkin muncul.', hint:'Sebutkan ketiga genotipe: FF, Ff, ff.' },
-    { id:'cf1_q3', q:'Tentukan kemungkinan genotipe anak dan perbandingannya.', hint:'Contoh: 1 FF : 2 Ff : 1 ff.' },
-    { id:'cf1_q4', q:'Tentukan perbandingan fenotipe anak (Furry : Smooth).', hint:'Contoh: 3 Furry : 1 Smooth.' },
-    { id:'cf1_q5', q:'Mengapa anak dapat berambut Smooth meskipun kedua orang tuanya Furry? Jelaskan.', hint:'Kaitkan dengan alel resesif f yang dibawa kedua orang tua heterozigot.' }
+    { id:'cf1_q1', q:'Tentukan kemungkinan gamet yang dihasilkan Ayah (Ff) dan Ibu (Ff).', hint:'Tulis gamet Ayah dan Ibu, misal: Ayah F dan f, Ibu F dan f.', type:'text' },
+    { id:'cf1_q2', q:'Buatlah tabel persilangan (kotak Punnett) dari Ff × Ff. Isi kotak di bawah ini.', hint:'Isi 4 kotak Punnett (FF, Ff, Ff, ff).', type:'punnett_mono' },
+    { id:'cf1_q3', q:'Tentukan kemungkinan genotipe anak dan perbandingannya.', hint:'Contoh: 1 FF : 2 Ff : 1 ff.', type:'text' },
+    { id:'cf1_q4', q:'Tentukan perbandingan fenotipe anak (Furry : Smooth).', hint:'Contoh: 3 Furry : 1 Smooth.', type:'text' },
+    { id:'cf1_q5', q:'Mengapa anak dapat berambut Smooth meskipun kedua orang tuanya Furry? Jelaskan.', hint:'Kaitkan dengan alel resesif f yang dibawa kedua orang tua heterozigot.', type:'text' }
   ],
   mission2: [
-    { id:'cf2_q1', q:'Tentukan jenis gamet yang dihasilkan keturunan F1 (FfHh).', hint:'F1 FfHh menghasilkan 4 gamet: FH, Fh, fH, fh.' },
-    { id:'cf2_q2', q:'Buatlah tabel persilangan F1 × F1 (FfHh × FfHh). Berapa kotak yang dihasilkan?', hint:'Punnett 4×4 = 16 kotak.' },
-    { id:'cf2_q3', q:'Tentukan kombinasi genotipe keturunan F2 yang mungkin (minimal 4 contoh).', hint:'Contoh: FFHH, FfHh, ffhh, FFhh, ffHH.' },
-    { id:'cf2_q4', q:'Tentukan empat kemungkinan fenotipe keturunan F2.', hint:'Sebutkan 4 fenotipe: Furry Horns, Furry No Horns, Smooth Horns, Smooth No Horns.' },
-    { id:'cf2_q5', q:'Mengapa dapat muncul keturunan dengan kombinasi sifat yang berbeda dari induknya?', hint:'Kaitkan dengan Hukum Mendel II (asortasi bebas).' }
+    { id:'cf2_q1', q:'Tentukan jenis gamet yang dihasilkan keturunan F1 (FfHh).', hint:'F1 FfHh menghasilkan 4 gamet: FH, Fh, fH, fh.', type:'text' },
+    { id:'cf2_q2', q:'Buatlah tabel persilangan F1 × F1 (FfHh × FfHh). Berapa kotak yang dihasilkan?', hint:'Punnett 4×4 = 16 kotak.', type:'text' },
+    { id:'cf2_q3', q:'Tentukan kombinasi genotipe keturunan F2 yang mungkin (minimal 4 contoh).', hint:'Contoh: FFHH, FfHh, ffhh, FFhh, ffHH.', type:'text' },
+    { id:'cf2_q4', q:'Tentukan empat kemungkinan fenotipe keturunan F2.', hint:'Sebutkan 4 fenotipe: Furry Horns, Furry No Horns, Smooth Horns, Smooth No Horns.', type:'text' },
+    { id:'cf2_q5', q:'Mengapa dapat muncul keturunan dengan kombinasi sifat yang berbeda dari induknya?', hint:'Kaitkan dengan Hukum Mendel II (asortasi bebas).', type:'text' }
   ]
 };
 
@@ -1212,16 +1415,43 @@ function openCaseFileAnswer() {
   const questions = CASE_FILE_QUESTIONS[mission];
   const title = mission === 'mission1' ? 'Kasus 1 (Monohibrid F/f)' : 'Kasus 2 (Dihibrid F/f + H/h)';
   const saved = JSON.parse(localStorage.getItem('geneverse_cf_' + mission) || '{}');
-  const questionsHtml = questions.map((q, i) => `
-    <div class="cf-question-block">
-      <label>${i + 1}. ${q.q}</label>
-      <textarea id="cfA_${q.id}" placeholder="Tulis jawabanmu di sini...">${saved[q.id] || ''}</textarea>
-      <div class="cf-hint-text">Petunjuk: ${q.hint}</div>
-    </div>`).join('');
-  showModal(`Jawab Pertanyaan Case File — ${title}`, `
+
+  const questionsHtml = questions.map((q, i) => {
+    if (q.type === 'punnett_mono') {
+      const g = saved[q.id] || {};
+      const v = (key) => g[key] || '';
+      return `
+        <div class="cf-question-block">
+          <label>${i + 1}. ${q.q}</label>
+          <div style="margin-top:10px;">
+            <p style="font-size:.82rem;color:#78350F;margin-bottom:6px;">Kotak Punnett Square (Ff × Ff):</p>
+            <div class="cf-punnett-table mono">
+              <div class="cf-punnett-head">Ff\\Ff</div>
+              <div class="cf-punnett-head">F</div>
+              <div class="cf-punnett-head">f</div>
+              <div class="cf-punnett-head">F</div>
+              <input class="cf-punnett-cell" id="cfA_${q.id}_FF" placeholder="FF" value="${v('FF')}" />
+              <input class="cf-punnett-cell" id="cfA_${q.id}_Ff1" placeholder="Ff" value="${v('Ff1')}" />
+              <div class="cf-punnett-head">f</div>
+              <input class="cf-punnett-cell" id="cfA_${q.id}_Ff2" placeholder="Ff" value="${v('Ff2')}" />
+              <input class="cf-punnett-cell" id="cfA_${q.id}_ff" placeholder="ff" value="${v('ff')}" />
+            </div>
+          </div>
+          <div class="cf-hint-text">Petunjuk: ${q.hint}</div>
+        </div>`;
+    }
+    return `
+      <div class="cf-question-block">
+        <label>${i + 1}. ${q.q}</label>
+        <textarea id="cfA_${q.id}" placeholder="Tulis jawabanmu di sini...">${saved[q.id] || ''}</textarea>
+        <div class="cf-hint-text">Petunjuk: ${q.hint}</div>
+      </div>`;
+  }).join('');
+
+  showModal(`📝 Jawab Pertanyaan Case File — ${title}`, `
     <div class="cf-answer-wrap">
       <div class="cf-answer-header"><h3>Laporan Jawaban Case File</h3><span class="cf-badge">Disimpan di browser</span></div>
-      <p class="cf-answer-desc">Jawab 5 pertanyaan berikut berdasarkan hasil penyelidikanmu di Mission. Jawaban ini <b>tidak dikirim ke Google Sheets</b> — hanya tersimpan di browser dan otomatis muncul di <b>Mission Report</b> agar siap dipresentasikan bersama kelompok.</p>
+      <p class="cf-answer-desc">Jawab 5 pertanyaan berikut berdasarkan hasil penyelidikanmu di Mission. Jawaban ini <b>tidak dikirim ke Google Sheets</b> — hanya tersimpan di browser dan otomatis muncul di <b>Mission Report</b>.</p>
       ${questionsHtml}
       <div class="cf-answer-actions">
         <button class="btn btn-primary" onclick="saveCaseFileAnswer()">Simpan Jawaban</button>
@@ -1237,10 +1467,20 @@ function saveCaseFileAnswer() {
   const answers = {};
   let allFilled = true;
   questions.forEach(q => {
-    const el = document.getElementById('cfA_' + q.id);
-    const val = el ? el.value.trim() : '';
-    if (!val) allFilled = false;
-    answers[q.id] = val;
+    if (q.type === 'punnett_mono') {
+      const obj = {};
+      ['FF','Ff1','Ff2','ff'].forEach(k => {
+        const el = document.getElementById('cfA_' + q.id + '_' + k);
+        obj[k] = el ? el.value.trim() : '';
+        if (!obj[k]) allFilled = false;
+      });
+      answers[q.id] = obj;
+    } else {
+      const el = document.getElementById('cfA_' + q.id);
+      const val = el ? el.value.trim() : '';
+      if (!val) allFilled = false;
+      answers[q.id] = val;
+    }
   });
   if (!allFilled) { showToast('Semua pertanyaan wajib dijawab.', 'warning'); return; }
   localStorage.setItem('geneverse_cf_' + mission, JSON.stringify(answers));
@@ -1262,8 +1502,7 @@ function getCaseFileAnswersForReport() {
 /* ================= TEKA-TEKI SILANG ================= */
 const CW = { packIdx: 0, cells: {} };
 function renderCrossword() {
-  const c = document.getElementById('puzzleContainer');
-  if (!c) return;
+  const c = document.getElementById('puzzleContainer'); if (!c) return;
   const packs = window.CROSSWORD_PACKS || [];
   if (!packs.length) { c.innerHTML = '<p>Data TTS belum tersedia.</p>'; return; }
   const saved = JSON.parse(localStorage.getItem('geneverse_cw') || '{}');
@@ -1329,15 +1568,37 @@ function checkCrossword(){
 
 /* ================= REPORT ================= */
 function renderReport() {
-  const c = document.getElementById('reportContainer');
-  if (!c) return;
+  const c = document.getElementById('reportContainer'); if (!c) return;
   const cf = getCaseFileAnswersForReport();
-  const cf1 = CASE_FILE_QUESTIONS.mission1.map((q, i) => `
+
+  function renderAnswer(q, ans) {
+    if (q.type === 'punnett_mono') {
+      if (!ans) return 'Belum diisi — buka Mission 1 → Jawab Pertanyaan Case File.';
+      const v = (key) => ans[key] || '?';
+      return `<table class="punnett-table" style="margin:6px 0;font-size:.85rem;">
+        <tr><th>Ff\\Ff</th><th>F</th><th>f</th></tr>
+        <tr><th>F</th><td class="gen-dominant">${v('FF')}</td><td class="gen-hetero">${v('Ff1')}</td></tr>
+        <tr><th>f</th><td class="gen-hetero">${v('Ff2')}</td><td class="gen-recessive">${v('ff')}</td></tr>
+      </table>`;
+    }
+    return ans || 'Belum diisi — buka Mission → Jawab Pertanyaan Case File.';
+  }
+
+  const cf1 = CASE_FILE_QUESTIONS.mission1.map((q, i) => {
+    const ans = cf.mission1[q.id];
+    const isEmpty = q.type === 'punnett_mono' ? !ans : !ans;
+    return `
     <div class="report-cf-block"><div class="cf-q">${i + 1}. ${q.q}</div>
-      <div class="cf-a ${cf.mission1[q.id] ? '' : 'empty'}">${cf.mission1[q.id] || 'Belum diisi — buka Mission 1 → Jawab Pertanyaan Case File.'}</div></div>`).join('');
-  const cf2 = CASE_FILE_QUESTIONS.mission2.map((q, i) => `
+      <div class="cf-a ${isEmpty ? 'empty' : ''}">${renderAnswer(q, ans)}</div></div>`;
+  }).join('');
+  const cf2 = CASE_FILE_QUESTIONS.mission2.map((q, i) => {
+    const ans = cf.mission2[q.id];
+    const isEmpty = q.type === 'punnett_mono' ? !ans : !ans;
+    return `
     <div class="report-cf-block"><div class="cf-q">${i + 1}. ${q.q}</div>
-      <div class="cf-a ${cf.mission2[q.id] ? '' : 'empty'}">${cf.mission2[q.id] || 'Belum diisi — buka Mission 2 → Jawab Pertanyaan Case File.'}</div></div>`).join('');
+      <div class="cf-a ${isEmpty ? 'empty' : ''}">${renderAnswer(q, ans)}</div></div>`;
+  }).join('');
+
   c.innerHTML = `
     <div class="case-card"><h3>Laporan Penyelidikan</h3>
       <p>Isi laporan berikut berdasarkan hasil penyelidikanmu. Laporan ini tidak dikirim ke Google Sheets.</p>
