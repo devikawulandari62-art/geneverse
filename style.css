@@ -389,3 +389,182 @@ input, select, textarea { font-family: inherit; }
   .logo-text { font-size: 1.5rem; }
   .app-header h2 { font-size: 1.15rem; }
 }
+/* ============ TTS FIX & TOMBOL BERHENTI ============ */
+.tts-controls { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.btn-tts {
+  background: #EFF6FF; color: #2563EB; border: 1px solid #BFDBFE;
+  padding: 7px 14px; border-radius: 999px; font-size: 0.8rem; font-weight: 600;
+  display: inline-flex; align-items: center; gap: 6px; transition: var(--transition);
+}
+.btn-tts:hover { background: #2563EB; color: #fff; }
+.btn-tts.playing { background: #2563EB; color: #fff; animation: pulseTTS 1s infinite; }
+@keyframes pulseTTS { 0%,100% { box-shadow: 0 0 0 0 rgba(37,99,235,0.4); } 50% { box-shadow: 0 0 0 8px rgba(37,99,235,0); } }
+
+.tts-voice-select {
+  padding: 7px 12px; border-radius: 999px; border: 1px solid #BFDBFE;
+  font-size: 0.78rem; background: #fff; color: #2563EB; font-weight: 600;
+}
+
+/* ============ LAB PUZZLE PASANGKAN WARNA ============ */
+.lab-puzzle-wrap {
+  background: linear-gradient(180deg, #F0F9FF, #E0F2FE);
+  border-radius: var(--radius); padding: 24px; box-shadow: var(--shadow);
+  border: 2px solid #BAE6FD;
+}
+.lab-puzzle-header {
+  display: flex; justify-content: space-between; align-items: flex-start;
+  gap: 16px; flex-wrap: wrap; margin-bottom: 16px;
+}
+.lab-puzzle-header h3 { color: #0369A1; margin-bottom: 4px; }
+.lab-puzzle-header p { color: #475569; font-size: 0.88rem; }
+.lab-puzzle-target {
+  background: #fff; border-radius: 12px; padding: 12px 16px;
+  border: 2px solid #38BDF8; font-size: 0.86rem; color: #0C4A6E;
+  margin-bottom: 16px;
+}
+.lab-puzzle-target b { color: #0369A1; }
+.lab-bank {
+  display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 18px;
+  background: #fff; padding: 14px; border-radius: 12px;
+  border: 2px dashed #94A3B8;
+}
+.lab-tile {
+  width: 54px; height: 54px; border-radius: 10px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 800; font-size: 0.9rem; transition: var(--transition);
+  border: 3px solid #334155; position: relative; user-select: none;
+}
+.lab-tile.purple { background: #7C3AED; color: #fff; }
+.lab-tile.white { background: #FFFFFF; color: #334155; }
+.lab-tile:hover { transform: translateY(-3px) scale(1.05); }
+.lab-tile.selected { box-shadow: 0 0 0 4px #FACC15; transform: scale(1.1); }
+.lab-tile.used { opacity: 0.25; pointer-events: none; }
+
+.puzzle-board {
+  display: grid; grid-template-columns: 1fr; gap: 12px;
+  background: #fff; padding: 16px; border-radius: 12px;
+  border: 2px solid #7DD3FC;
+}
+.puzzle-drop-row {
+  display: flex; gap: 8px; align-items: center; justify-content: center; flex-wrap: wrap;
+}
+.puzzle-cell {
+  width: 54px; height: 54px; border-radius: 10px;
+  border: 3px dashed #94A3B8; background: #F8FAFC;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 800; font-size: 0.9rem; cursor: pointer;
+  transition: var(--transition); position: relative;
+}
+.puzzle-cell.filled { border-style: solid; border-color: #334155; }
+.puzzle-cell.filled.purple { background: #7C3AED; color: #fff; }
+.puzzle-cell.filled.white { background: #FFFFFF; color: #334155; }
+.puzzle-cell.correct { border-color: #10B981; box-shadow: 0 0 0 4px rgba(16,185,129,0.25); }
+.puzzle-cell.wrong { border-color: #EF4444; box-shadow: 0 0 0 4px rgba(239,68,68,0.25); }
+.puzzle-cell .mark {
+  position: absolute; top: -10px; right: -10px;
+  width: 26px; height: 26px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.9rem; font-weight: 800; color: #fff;
+}
+.puzzle-cell .mark.ok { background: #10B981; }
+.puzzle-cell .mark.no { background: #EF4444; }
+.puzzle-gamete-label {
+  font-family: monospace; font-weight: 800; color: #0369A1;
+  min-width: 40px; text-align: center;
+}
+
+.puzzle-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+.puzzle-feedback {
+  margin-top: 14px; padding: 16px 20px; border-radius: 12px;
+  font-size: 0.9rem; line-height: 1.6;
+}
+.puzzle-feedback.success { background: #F0FDF4; border: 2px solid #10B981; color: #065F46; }
+.puzzle-feedback.error { background: #FEF2F2; border: 2px solid #EF4444; color: #991B1B; }
+
+/* ============ TEKA-TEKI SILANG ============ */
+.cw-wrap { background: #fff; border-radius: var(--radius); padding: 24px; box-shadow: var(--shadow); }
+.cw-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+.cw-header h3 { color: var(--primary-dark); }
+.cw-pack-select { padding: 8px 14px; border-radius: 10px; border: 2px solid var(--border); font-weight: 700; font-size: 0.85rem; }
+.cw-layout { display: grid; grid-template-columns: 1.2fr 1fr; gap: 20px; align-items: start; }
+.cw-grid { display: grid; gap: 2px; background: #334155; padding: 4px; border-radius: 8px; width: fit-content; margin: 0 auto; }
+.cw-cell {
+  width: 40px; height: 40px; background: #fff; position: relative;
+  display: flex; align-items: center; justify-content: center;
+}
+.cw-cell.block { background: transparent; }
+.cw-cell input {
+  width: 100%; height: 100%; border: none; text-align: center;
+  font-weight: 800; font-size: 1rem; text-transform: uppercase;
+  color: var(--primary-dark); background: transparent; outline: none;
+}
+.cw-cell input:focus { background: #FEF3C7; }
+.cw-cell .cw-num {
+  position: absolute; top: 1px; left: 3px;
+  font-size: 0.58rem; font-weight: 700; color: #64748B; pointer-events: none;
+}
+.cw-cell.correct input { background: #DCFCE7; color: #166534; }
+.cw-cell.wrong input { background: #FEE2E2; color: #991B1B; }
+.cw-clues { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.cw-clue-col h4 { color: var(--primary); font-size: 0.9rem; margin-bottom: 8px; }
+.cw-clue {
+  display: flex; gap: 8px; padding: 8px 10px; border-radius: 8px;
+  background: #F9FAFB; margin-bottom: 6px; font-size: 0.82rem; line-height: 1.45;
+}
+.cw-clue b { color: var(--primary-dark); flex-shrink: 0; }
+.cw-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+.cw-score {
+  margin-top: 14px; padding: 14px 18px; border-radius: 12px;
+  font-weight: 700; text-align: center; font-size: 0.95rem;
+}
+.cw-score.perfect { background: linear-gradient(135deg, #10B981, #059669); color: #fff; }
+.cw-score.partial { background: #FEF3C7; color: #92400E; border: 2px solid #F59E0B; }
+
+/* ============ VIDEO EMBED ============ */
+.video-wrap {
+  position: relative; width: 100%; padding-bottom: 56.25%;
+  height: 0; overflow: hidden; border-radius: var(--radius-sm);
+  margin: 14px 0; box-shadow: var(--shadow); background: #000;
+}
+.video-wrap iframe,
+.video-wrap video {
+  position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+  border-radius: var(--radius-sm); border: none;
+}
+.video-caption { font-size: 0.82rem; color: var(--text-light); margin-bottom: 12px; }
+
+/* ============ LIBRARY TABS ============ */
+.lib-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+.lib-tab {
+  padding: 10px 18px; border-radius: 12px; background: #fff;
+  border: 2px solid var(--border); font-weight: 700; font-size: 0.85rem;
+  cursor: pointer; transition: var(--transition);
+}
+.lib-tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+/* ============ QUIZ LIBRARY (DIBEDAKAN) ============ */
+.quiz-lib-badge {
+  display: inline-block; padding: 4px 12px; border-radius: 999px;
+  background: #FEF3C7; color: #92400E; font-size: 0.75rem;
+  font-weight: 700; margin-bottom: 10px;
+}
+
+/* ============ HELP MODAL ============ */
+.help-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; border-bottom: 2px solid var(--border); padding-bottom: 8px; }
+.help-tab { padding: 6px 12px; border-radius: 999px; background: #F3F4F6; font-size: 0.78rem; font-weight: 600; cursor: pointer; transition: var(--transition); }
+.help-tab.active { background: var(--primary); color: #fff; }
+.help-content { font-size: 0.88rem; line-height: 1.7; }
+.help-content h4 { color: var(--primary); margin: 12px 0 6px; }
+.help-content ol, .help-content ul { padding-left: 20px; margin-bottom: 10px; }
+.help-content li { margin-bottom: 4px; }
+
+/* ============ REFERENCES ============ */
+.ref-item { background: #fff; border-radius: 12px; padding: 16px 20px; margin-bottom: 12px; border-left: 5px solid var(--primary); box-shadow: 0 2px 10px rgba(0,0,0,0.05); font-size: 0.9rem; }
+.ref-item .ref-author { font-weight: 700; color: var(--primary-dark); }
+.ref-item .ref-title { font-style: italic; }
+.ref-item .ref-source { color: var(--text-light); font-size: 0.82rem; margin-top: 4px; }
+
+@media (max-width: 768px) {
+  .cw-layout { grid-template-columns: 1fr; }
+  .cw-clues { grid-template-columns: 1fr; }
+}
