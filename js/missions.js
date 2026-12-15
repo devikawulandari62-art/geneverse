@@ -1,11 +1,4 @@
-/* ============================================================
-   GENEVERSE - missions.js
-   GAME DETEKTIF GENETIKA: 3 LEVEL + PENJELASAN ILMIAH LENGKAP
-   Mission 1: Monohibrid | Mission 2: Dihibrid
-   ============================================================ */
-
 window.MISSION_DATA = {
-  /* ================= MISSION 1: MONOHIBRID ================= */
   mission1: {
     title: 'Mission 1: The Mystery of One Trait',
     subtitle: 'Selidiki bagaimana satu sifat diwariskan dari Ayah dan Ibu kepada keturunannya.',
@@ -13,12 +6,9 @@ window.MISSION_DATA = {
     traits: { F: 'Furry (Berbulu)', f: 'Smooth (Halus)' },
     levels: {
       easy: {
-        label: '🟢 Mudah',
+        label: 'Mudah',
         desc: 'Ayah Ff × Ibu Ff sudah ditentukan. Jalankan persilangan dan pelajari rasio 3:1.',
-        fatherGenotype: 'Ff',
-        fixedMother: 'Ff',
-        allowedMother: ['Ff'],
-        optimalMother: 'Ff',
+        fatherGenotype: 'Ff', fixedMother: 'Ff', allowedMother: ['Ff'], optimalMother: 'Ff',
         target: { Furry: 3, Smooth: 1 },
         hint: 'Kedua induk heterozigot (Ff) menghasilkan perbandingan fenotipe 3 Furry : 1 Smooth.',
         scientific: {
@@ -30,11 +20,9 @@ window.MISSION_DATA = {
         }
       },
       sedang: {
-        label: '🟡 Sedang',
+        label: 'Sedang',
         desc: 'Ayah Ff diketahui. Tebak genotipe Ibu yang tepat agar muncul 1 Smooth dari 4 keturunan.',
-        fatherGenotype: 'Ff',
-        allowedMother: ['FF', 'Ff', 'ff'],
-        optimalMother: 'Ff',
+        fatherGenotype: 'Ff', allowedMother: ['FF', 'Ff', 'ff'], optimalMother: 'Ff',
         target: { Furry: 3, Smooth: 1 },
         hint: 'Agar muncul 1/4 Smooth (ff), kedua induk harus membawa alel resesif f. Pilih Ibu Ff.',
         scientific: {
@@ -46,11 +34,9 @@ window.MISSION_DATA = {
         }
       },
       sulit: {
-        label: '🔴 Sulit',
+        label: 'Sulit',
         desc: 'Ayah Ff diketahui. Pilih genotipe Ibu agar SEMUA keturunan berfenotipe Furry tanpa Smooth.',
-        fatherGenotype: 'Ff',
-        allowedMother: ['FF', 'Ff', 'ff'],
-        optimalMother: 'FF',
+        fatherGenotype: 'Ff', allowedMother: ['FF', 'Ff', 'ff'], optimalMother: 'FF',
         target: { Furry: 4, Smooth: 0 },
         hint: 'Ibu homozigot dominan FF memberikan alel F ke semua gamet, sehingga tidak ada kemungkinan ff.',
         scientific: {
@@ -63,24 +49,16 @@ window.MISSION_DATA = {
       }
     }
   },
-
-  /* ================= MISSION 2: DIHIBRID ================= */
   mission2: {
     title: 'Mission 2: The Secret of Two Traits',
     subtitle: 'Selidiki pewarisan dua sifat sekaligus: bentuk rambut (F/f) dan tanduk (H/h).',
     type: 'di',
-    traits: {
-      F: 'Furry (Berbulu)', f: 'Smooth (Halus)',
-      H: 'Horns (Bertanduk)', h: 'No Horns (Tanpa Tanduk)'
-    },
+    traits: { F: 'Furry', f: 'Smooth', H: 'Horns', h: 'No Horns' },
     levels: {
       easy: {
-        label: '🟢 Mudah',
+        label: 'Mudah',
         desc: 'Ayah FfHh × Ibu FfHh sudah ditentukan. Jalankan persilangan dan pelajari rasio 9:3:3:1.',
-        fatherGenotype: 'FfHh',
-        fixedMother: 'FfHh',
-        allowedMother: ['FfHh'],
-        optimalMother: 'FfHh',
+        fatherGenotype: 'FfHh', fixedMother: 'FfHh', allowedMother: ['FfHh'], optimalMother: 'FfHh',
         target: { 'Furry Horns': 9, 'Furry No Horns': 3, 'Smooth Horns': 3, 'Smooth No Horns': 1 },
         hint: 'Dihibrid heterozigot × heterozigot menghasilkan rasio fenotipe 9 : 3 : 3 : 1.',
         scientific: {
@@ -92,7 +70,7 @@ window.MISSION_DATA = {
         }
       },
       sedang: {
-        label: '🟡 Sedang',
+        label: 'Sedang',
         desc: 'Ayah FfHh diketahui. Tebak genotipe Ibu agar diperoleh 9 Furry Horns : 3 Furry No Horns : 3 Smooth Horns : 1 Smooth No Horns.',
         fatherGenotype: 'FfHh',
         allowedMother: ['FFHH', 'FfHh', 'ffhh', 'FFhh', 'ffHH'],
@@ -108,7 +86,7 @@ window.MISSION_DATA = {
         }
       },
       sulit: {
-        label: '🔴 Sulit',
+        label: 'Sulit',
         desc: 'Ayah FFHH diketahui. Pilih genotipe Ibu agar SEMUA anak heterozigot penuh (FfHh).',
         fatherGenotype: 'FFHH',
         allowedMother: ['FFHH', 'FFhh', 'ffHH', 'ffhh', 'FfHh'],
@@ -127,11 +105,8 @@ window.MISSION_DATA = {
   }
 };
 
-/* ================= LOGIKA PERSILANGAN ================= */
 window.MissionGame = {
-  gametesMono(gen) {
-    return gen[0] === gen[1] ? [gen[0]] : [gen[0], gen[1]];
-  },
+  gametesMono(gen) { return gen[0] === gen[1] ? [gen[0]] : [gen[0], gen[1]]; },
   gametesDi(gen) {
     const a = gen[0] === gen[1] ? [gen[0]] : [gen[0], gen[1]];
     const b = gen[2] === gen[3] ? [gen[2]] : [gen[2], gen[3]];
@@ -140,8 +115,7 @@ window.MissionGame = {
     return out;
   },
   crossMono(father, mother) {
-    const gf = this.gametesMono(father);
-    const gm = this.gametesMono(mother);
+    const gf = this.gametesMono(father), gm = this.gametesMono(mother);
     const out = [];
     gf.forEach(f => gm.forEach(m => {
       const pair = [f, m].sort().join('');
@@ -151,17 +125,13 @@ window.MissionGame = {
     return out;
   },
   crossDi(father, mother) {
-    const gf = this.gametesDi(father);
-    const gm = this.gametesDi(mother);
+    const gf = this.gametesDi(father), gm = this.gametesDi(mother);
     const out = [];
     gf.forEach(f => gm.forEach(m => {
       const g1 = [f[0], m[0]].sort().join('');
       const g2 = [f[1], m[1]].sort().join('');
-      const genotype = g1 + g2;
-      const furry = g1.includes('F');
-      const horns = g2.includes('H');
-      const phenotype = `${furry ? 'Furry' : 'Smooth'} ${horns ? 'Horns' : 'No Horns'}`;
-      out.push({ genotype, phenotype, g1: f, g2: m });
+      const furry = g1.includes('F'), horns = g2.includes('H');
+      out.push({ genotype: g1 + g2, phenotype: `${furry ? 'Furry' : 'Smooth'} ${horns ? 'Horns' : 'No Horns'}`, g1: f, g2: m });
     }));
     return out;
   },
