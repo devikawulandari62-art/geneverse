@@ -492,3 +492,37 @@ input, select, textarea { font-family: inherit; }
   transition: var(--transition);
 }
 .btn-reset-activity:hover { background: #DC2626; color: #fff; }
+
+/* ============ FIX MISSION 2: TOMBOL ALEL IBU FLEKSIBEL ============ */
+.mg-allele-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+  justify-content: center;
+}
+.mg-allele-btn {
+  flex: 0 0 calc(33.333% - 4px);
+  min-width: 60px;
+  padding: 12px 4px;
+  border-radius: 8px;
+  border: 3px solid #64748B;
+  background: #F8FAFC;
+  font-family: monospace;
+  font-weight: 800;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: var(--transition);
+  color: #1E293B;
+  text-align: center;
+}
+.mg-allele-btn:hover { transform: translateY(-2px); }
+.mg-allele-btn.selected {
+  background: #6C4AB6;
+  color: #fff;
+  border-color: #4C1D95;
+  box-shadow: 0 0 0 4px #DDD6FE;
+}
+@media (max-width: 400px) {
+  .mg-allele-btn { flex: 0 0 calc(50% - 4px); font-size: 0.8rem; }
+}
