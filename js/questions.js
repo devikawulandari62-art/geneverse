@@ -1,7 +1,3 @@
-/* ============================================================
-   GENEVERSE - questions.js (Bank Soal)
-   ============================================================ */
-
 const PRETEST_QUESTIONS = [
   { id:'pre1', level:'C1', question:'Sifat yang diturunkan dari orang tua kepada anaknya melalui gen disebut...', options:['Sifat lingkungan','Sifat keturunan','Sifat adaptasi','Sifat mutasi'], answer:1, pembahasan:'Sifat keturunan (hereditas) diwariskan melalui gen pada kromosom.' },
   { id:'pre2', level:'C2', question:'Anak dalam satu keluarga dapat memiliki bentuk rambut berbeda meskipun orang tuanya sama. Penyebab utama adalah...', options:['Anak meniru lingkungan','Kombinasi gen dari kedua orang tua berbeda pada setiap anak','Anak mengalami perubahan gen setelah lahir','Orang tua tidak mewariskan gen'], answer:1, pembahasan:'Kombinasi gen berbeda dari ayah dan ibu memungkinkan variasi ciri fisik antar saudara.' },
