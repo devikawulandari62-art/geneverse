@@ -484,6 +484,10 @@ function renderLibrary() {
   if (!c) return;
 
   const sections = [
+    { id:'A', title:'A. Percobaan Gregor Johann Mendel',
+      video:{ type:'drive', id:'1x49Yl79e50X6ZFcv4HSpQkGCnqRINBOH', caption:'Video Pembelajaran: Percobaan Mendel' },
+
+  const sections = [
     { id:'A', title:'A. Percobaan Gregor Johann Mendel', content:`
       <p>Gregor Johann Mendel merupakan ilmuwan yang dikenal sebagai Bapak Genetika karena penelitiannya menjadi dasar pemahaman mengenai pewarisan sifat. Mendel melakukan penelitian menggunakan tanaman kacang ercis (<i>Pisum sativum</i>) karena tanaman tersebut mudah dibudidayakan, memiliki masa generasi relatif singkat, menghasilkan banyak keturunan, dan mempunyai karakteristik yang mudah diamati. Karakteristik yang diamati antara lain warna bunga, bentuk biji, warna biji, dan tinggi batang (Clark et al., 2018).</p>
       <p>Mendel melakukan persilangan antara tanaman kacang ercis yang memiliki sifat berbeda. Salah satu contohnya adalah persilangan tanaman berbunga ungu dengan tanaman berbunga putih. Hasil persilangan menunjukkan bahwa keturunan pertama (F1) memiliki bunga ungu, sedangkan sifat bunga putih tidak tampak. Ketika keturunan F1 disilangkan kembali, sifat bunga putih muncul pada keturunan kedua (F2). Hasil tersebut menunjukkan bahwa sifat yang tidak tampak pada generasi pertama tidak hilang, tetapi dapat diwariskan dan muncul kembali pada generasi berikutnya (Clark et al., 2018).</p>
