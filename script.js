@@ -646,46 +646,76 @@ function renderLibQuiz(key, questions, title) {
   render();
 }
 
-/* ================= LAB: RAK BUNGA + PUZZLE ================= */
-const LAB = { mode:'mono', father:'Pp', mother:'Pp', generated:false, puzzleCells: [], puzzleBank: [], puzzleSelected: null, puzzleStarted: false };
+/* ================= LAB: RAK BUNGA PUZZLE + PUNNETT PUZZLE ================= */
+const LAB = {
+  mode: 'mono',
+  father: 'Pp',
+  mother: 'Pp',
+  generated: false,
+  // untuk puzzle rak bunga
+  f1Answer: [],   // array warna: 'purple' | 'white'
+  f2Answer: [],
+  f1Filled: [],   // warna pilihan siswa: 'purple' | 'white' | null
+  f2Filled: [],
+  // untuk puzzle Punnett
+  puzzleCells: [],
+  puzzleBank: [],
+  puzzleSelected: null,
+  puzzleStarted: false
+};
 
 function renderLabGreenhouse() {
   const c = document.getElementById('labContainer');
   if (!c) return;
-  const modeOpts = `<div class="form-group" style="margin-bottom:10px;"><label style="font-size:.78rem;font-weight:700;color:#475569;">Mode</label>
-    <select onchange="LAB.mode=this.value; LAB.generated=false; resetLabPuzzle(); renderLabGreenhouse();">
-      <option value="mono" ${LAB.mode==='mono'?'selected':''}>Monohibrid (Warna Bunga: P/p)</option>
-      <option value="di" ${LAB.mode==='di'?'selected':''}>Dihibrid (Warna & Bentuk: P/p, R/r)</option>
-    </select></div>`;
-  const fatherOpts = (LAB.mode==='mono'?['PP','Pp','pp']:['PPRR','PpRR','PpRr','pprr']).map(g=>`<option ${LAB.father===g?'selected':''}>${g}</option>`).join('');
-  const motherOpts = (LAB.mode==='mono'?['PP','Pp','pp']:['PPRR','PpRR','PpRr','pprr']).map(g=>`<option ${LAB.mother===g?'selected':''}>${g}</option>`).join('');
 
-  c.innerHTML = `<div class="lab-greenhouse">
-    <div class="lab-gh-header">
-      <div><h3>Genetic Lab: Rumah Kaca Persilangan</h3>
-        <p>Pilih genotipe induk lalu klik <b>Jalankan Simulasi</b>. Setelah itu selesaikan <b>Puzzle Punnett Square</b> di bawah!</p></div>
-      <div class="gh-traits-bank"><div class="gh-traits-title">Traits Bank</div>
-        <div class="gh-trait-row">
-          <div class="gh-trait-item"><div class="gh-trait-swatch purple"></div>Ungu (dominan)</div>
-          <div class="gh-trait-item"><div class="gh-trait-swatch white"></div>Putih (resesif)</div>
-        </div></div>
-    </div>
-    <div class="lab-gh-grid">
-      <div class="lab-gh-shelf-area">${LAB.generated ? renderGreenhouseShelf() : '<p style="text-align:center;color:#0C4A6E;font-weight:600;padding:30px;">Klik Jalankan Simulasi untuk melihat bunga-bunga hasil persilangan.</p>'}</div>
-      <div class="lab-gh-controls"><h4>Kontrol Persilangan</h4>${modeOpts}
-        <label style="font-size:.78rem;font-weight:700;color:#475569;">Genotipe Ayah</label>
-        <select onchange="LAB.father=this.value; LAB.generated=false; resetLabPuzzle(); renderLabGreenhouse();">${fatherOpts}</select>
-        <label style="font-size:.78rem;font-weight:700;color:#475569;">Genotipe Ibu</label>
-        <select onchange="LAB.mother=this.value; LAB.generated=false; resetLabPuzzle(); renderLabGreenhouse();">${motherOpts}</select>
-        <button class="btn btn-primary btn-block" onclick="LAB.generated=true; initLabPuzzle(); renderLabGreenhouse();">Jalankan Simulasi</button>
+  const modeOpts = `
+    <div class="form-group" style="margin-bottom:10px;">
+      <label style="font-size:.78rem;font-weight:700;color:#475569;">Mode</label>
+      <select onchange="LAB.mode=this.value; LAB.generated=false; resetLabPuzzle(); renderLabGreenhouse();">
+        <option value="mono" ${LAB.mode==='mono'?'selected':''}>Monohibrid (Warna Bunga: P/p)</option>
+        <option value="di" ${LAB.mode==='di'?'selected':''}>Dihibrid (Warna & Bentuk: P/p, R/r)</option>
+      </select>
+    </div>`;
+  const fatherOpts = (LAB.mode==='mono'?['PP','Pp','pp']:['PPRR','PpRR','PpRr','pprr'])
+    .map(g=>`<option ${LAB.father===g?'selected':''}>${g}</option>`).join('');
+  const motherOpts = (LAB.mode==='mono'?['PP','Pp','pp']:['PPRR','PpRR','PpRr','pprr'])
+    .map(g=>`<option ${LAB.mother===g?'selected':''}>${g}</option>`).join('');
+
+  c.innerHTML = `
+    <div class="lab-greenhouse">
+      <div class="lab-gh-header">
+        <div>
+          <h3>Genetic Lab: Rumah Kaca Persilangan</h3>
+          <p>Pilih genotipe induk lalu klik <b>Jalankan Simulasi</b>. Setelah itu <b>tebak warna bunga</b> di rak F1 &amp; F2, lalu selesaikan <b>Puzzle Punnett Square</b> di bawah!</p>
+        </div>
+        <div class="gh-traits-bank">
+          <div class="gh-traits-title">Traits Bank</div>
+          <div class="gh-trait-row">
+            <div class="gh-trait-item"><div class="gh-trait-swatch purple"></div>Ungu (dominan)</div>
+            <div class="gh-trait-item"><div class="gh-trait-swatch white"></div>Putih (resesif)</div>
+          </div>
+        </div>
       </div>
-    </div>
-    <div class="lab-puzzle-section">
-      <h3>Puzzle Punnett Square</h3>
-      <p>Klik kotak warna di <b>Bank Alel</b>, lalu klik kotak kosong di Punnett Square. Klik <b>Periksa Jawaban</b> untuk mengecek.</p>
-      <div id="labPuzzleBody"></div>
-    </div>
-  </div>`;
+      <div class="lab-gh-grid">
+        <div class="lab-gh-shelf-area">
+          ${LAB.generated ? renderGreenhouseShelf() : '<p style="text-align:center;color:#0C4A6E;font-weight:600;padding:30px;">Klik Jalankan Simulasi untuk melihat bunga-bunga hasil persilangan.</p>'}
+        </div>
+        <div class="lab-gh-controls">
+          <h4>Kontrol Persilangan</h4>
+          ${modeOpts}
+          <label style="font-size:.78rem;font-weight:700;color:#475569;">Genotipe Ayah</label>
+          <select onchange="LAB.father=this.value; LAB.generated=false; resetLabPuzzle(); renderLabGreenhouse();">${fatherOpts}</select>
+          <label style="font-size:.78rem;font-weight:700;color:#475569;">Genotipe Ibu</label>
+          <select onchange="LAB.mother=this.value; LAB.generated=false; resetLabPuzzle(); renderLabGreenhouse();">${motherOpts}</select>
+          <button class="btn btn-primary btn-block" onclick="LAB.generated=true; initLabPuzzle(); renderLabGreenhouse();">Jalankan Simulasi</button>
+        </div>
+      </div>
+      <div class="lab-puzzle-section">
+        <h3>Puzzle Punnett Square</h3>
+        <p>Klik kotak warna di <b>Bank Alel</b>, lalu klik kotak kosong di Punnett Square. Klik <b>Periksa Jawaban</b> untuk mengecek semuanya (rak bunga + Punnett).</p>
+        <div id="labPuzzleBody"></div>
+      </div>
+    </div>`;
   renderLabPuzzleBody();
 }
 
@@ -705,7 +735,8 @@ function renderFlowerSvg(isPurple) {
   </svg>`;
 }
 
-function renderPot(genotype, mode) {
+/* Pot untuk Parental (tampil penuh, bukan puzzle) */
+function renderPotParental(genotype, mode) {
   const g1 = genotype[0], g2 = genotype[1];
   const b1 = g1 === g1.toUpperCase() ? 'purple' : 'white';
   const b2 = g2 === g2.toUpperCase() ? 'purple' : 'white';
@@ -715,32 +746,87 @@ function renderPot(genotype, mode) {
     <div class="gh-pot-geno">${genotype}</div></div>`;
 }
 
-function renderGreenhouseShelf() {
-  const mode = LAB.mode, father = LAB.father, mother = LAB.mother;
-  const offspring = mode === 'mono' ? MissionGame.crossMono(father, mother) : MissionGame.crossDi(father, mother);
-  const f1 = offspring.slice(0, 4);
-  const f2 = mode === 'mono' ? MissionGame.crossMono(f1[0].genotype, f1[0].genotype).slice(0, 4) : MissionGame.crossDi(f1[0].genotype, f1[0].genotype).slice(0, 4);
-  return `<div class="gh-shelf-row"><div class="gh-shelf-title">Parental Generation (P)</div>
-      <div class="gh-pots">${renderPot(father, mode)}${renderPot(mother, mode)}</div></div>
-    <div class="gh-shelf-row"><div class="gh-shelf-title">First Generation Offspring (F1)</div>
-      <div class="gh-pots">${f1.map(o => renderPot(o.genotype, mode)).join('')}</div></div>
-    <div class="gh-shelf-row"><div class="gh-shelf-title">Second Generation Offspring (F2)</div>
-      <div class="gh-pots">${f2.map(o => renderPot(o.genotype, mode)).join('')}</div></div>`;
+/* Pot untuk F1/F2 (puzzle: siswa memilih warna) */
+function renderPotPuzzle(level, idx) {
+  const filled = level === 'f1' ? LAB.f1Filled[idx] : LAB.f2Filled[idx];
+  const flowerSvg = filled ? renderFlowerSvg(filled === 'purple') : `<svg class="gh-flower" viewBox="0 0 60 66"><circle cx="30" cy="34" r="24" fill="#E5E7EB" stroke="#9CA3AF" stroke-width="2"/><text x="30" y="42" text-anchor="middle" font-size="22" font-weight="800" fill="#6B7280">?</text></svg>`;
+  const boxes = `<div class="gh-pot-body"><div class="gh-alel-box ${filled||''}"></div><div class="gh-alel-box ${filled||''}"></div></div>`;
+  return `<div class="gh-pot" style="cursor:pointer;" onclick="togglePotColor('${level}', ${idx})" title="Klik untuk pilih warna">
+    ${flowerSvg}${boxes}
+    <div class="gh-pot-geno">${filled ? (filled === 'purple' ? 'Ungu' : 'Putih') : 'Klik'}</div>
+  </div>`;
 }
 
-function resetLabPuzzle() { LAB.puzzleCells = []; LAB.puzzleBank = []; LAB.puzzleSelected = null; LAB.puzzleStarted = false; }
+function togglePotColor(level, idx) {
+  const arr = level === 'f1' ? LAB.f1Filled : LAB.f2Filled;
+  // Cycle: null -> purple -> white -> null
+  const cur = arr[idx];
+  arr[idx] = cur === null || cur === undefined ? 'purple' : cur === 'purple' ? 'white' : null;
+  renderLabGreenhouse();
+}
+
+function renderGreenhouseShelf() {
+  const mode = LAB.mode, father = LAB.father, mother = LAB.mother;
+
+  // Hitung keturunan
+  const offspring = mode === 'mono'
+    ? MissionGame.crossMono(father, mother)
+    : MissionGame.crossDi(father, mother);
+
+  const f1List = offspring.slice(0, 4);
+  const f2List = mode === 'mono'
+    ? MissionGame.crossMono(f1List[0].genotype, f1List[0].genotype).slice(0, 4)
+    : MissionGame.crossDi(f1List[0].genotype, f1List[0].genotype).slice(0, 4);
+
+  // Warna yang benar
+  LAB.f1Answer = f1List.map(o => {
+    const isPurple = o.genotype.includes('P') || (mode==='di' && o.genotype.includes('R'));
+    return isPurple ? 'purple' : 'white';
+  });
+  LAB.f2Answer = f2List.map(o => {
+    const isPurple = o.genotype.includes('P') || (mode==='di' && o.genotype.includes('R'));
+    return isPurple ? 'purple' : 'white';
+  });
+
+  // Render
+  return `
+    <div class="gh-shelf-row">
+      <div class="gh-shelf-title">Parental Generation (P) — sudah ditentukan</div>
+      <div class="gh-pots">${renderPotParental(father, mode)}${renderPotParental(mother, mode)}</div>
+    </div>
+    <div class="gh-shelf-row">
+      <div class="gh-shelf-title">First Generation Offspring (F1) — klik tiap pot untuk tebak warna</div>
+      <div class="gh-pots">${f1List.map((o, i) => renderPotPuzzle('f1', i)).join('')}</div>
+    </div>
+    <div class="gh-shelf-row">
+      <div class="gh-shelf-title">Second Generation Offspring (F2) — klik tiap pot untuk tebak warna</div>
+      <div class="gh-pots">${f2List.map((o, i) => renderPotPuzzle('f2', i)).join('')}</div>
+    </div>`;
+}
+
+function resetLabPuzzle() {
+  LAB.f1Answer = []; LAB.f2Answer = [];
+  LAB.f1Filled = [null,null,null,null];
+  LAB.f2Filled = [null,null,null,null];
+  LAB.puzzleCells = []; LAB.puzzleBank = []; LAB.puzzleSelected = null; LAB.puzzleStarted = false;
+}
 
 function initLabPuzzle() {
   const mode = LAB.mode;
   const gF = mode === 'mono' ? MissionGame.gametesMono(LAB.father) : MissionGame.gametesDi(LAB.father);
   const gM = mode === 'mono' ? MissionGame.gametesMono(LAB.mother) : MissionGame.gametesDi(LAB.mother);
   LAB.puzzleCells = []; LAB.puzzleSelected = null;
-  for (let r = 0; r < gF.length; r++) for (let c = 0; c < gM.length; c++)
-    LAB.puzzleCells.push({ row: r, col: c, value: null, correct: null });
+  for (let r = 0; r < gF.length; r++)
+    for (let c = 0; c < gM.length; c++)
+      LAB.puzzleCells.push({ row: r, col: c, value: null, correct: null });
   LAB.puzzleBank = [
-    { id:'t1', value:'purple' }, { id:'t2', value:'purple' }, { id:'t3', value:'purple' }, { id:'t4', value:'purple' },
-    { id:'t5', value:'white' }, { id:'t6', value:'white' }, { id:'t7', value:'white' }, { id:'t8', value:'white' }
+    { id:'t1', value:'purple' }, { id:'t2', value:'purple' },
+    { id:'t3', value:'purple' }, { id:'t4', value:'purple' },
+    { id:'t5', value:'white' },  { id:'t6', value:'white' },
+    { id:'t7', value:'white' },  { id:'t8', value:'white' }
   ];
+  LAB.f1Filled = [null,null,null,null];
+  LAB.f2Filled = [null,null,null,null];
   LAB.puzzleStarted = true;
 }
 
@@ -754,7 +840,12 @@ function renderLabPuzzleBody() {
   const mode = LAB.mode;
   const gF = mode === 'mono' ? MissionGame.gametesMono(LAB.father) : MissionGame.gametesDi(LAB.father);
   const gM = mode === 'mono' ? MissionGame.gametesMono(LAB.mother) : MissionGame.gametesDi(LAB.mother);
-  const bankHtml = LAB.puzzleBank.map(t => `<div class="puzzle-tile ${t.value} ${LAB.puzzleSelected===t.id?'selected':''}" onclick="selectPuzzleTile('${t.id}')">${t.value==='purple'?'U':'P'}</div>`).join('');
+
+  const bankHtml = LAB.puzzleBank.map(t => `
+    <div class="puzzle-tile ${t.value} ${LAB.puzzleSelected===t.id?'selected':''}" onclick="selectPuzzleTile('${t.id}')">
+      ${t.value==='purple'?'U':'P'}
+    </div>`).join('');
+
   let tableHtml = `<table class="puzzle-punnett-table"><tr><th>👨\\👩</th>${gM.map(m=>`<th>${m}</th>`).join('')}</tr>`;
   for (let r = 0; r < gF.length; r++) {
     tableHtml += `<tr><th>${gF[r]}</th>`;
@@ -767,11 +858,16 @@ function renderLabPuzzleBody() {
     tableHtml += '</tr>';
   }
   tableHtml += '</table>';
-  board.innerHTML = `<div class="puzzle-bank-row"><span class="puzzle-bank-label">Bank Alel:</span>${bankHtml || '<span style="color:#94A3B8;font-size:.82rem;">Semua kotak sudah dipakai.</span>'}</div>
+
+  board.innerHTML = `
+    <div class="puzzle-bank-row">
+      <span class="puzzle-bank-label">Bank Alel:</span>
+      ${bankHtml || '<span style="color:#94A3B8;font-size:.82rem;">Semua kotak sudah dipakai.</span>'}
+    </div>
     <div class="puzzle-punnett-wrap">${tableHtml}</div>
     <div class="puzzle-actions">
       <button class="btn btn-primary" onclick="checkLabPuzzle()">Periksa Jawaban</button>
-      <button class="btn btn-outline" onclick="initLabPuzzle(); renderLabPuzzleBody();">Ulangi Puzzle</button>
+      <button class="btn btn-outline" onclick="initLabPuzzle(); renderLabGreenhouse();">Ulangi Puzzle</button>
     </div>
     <div id="labPuzzleFeedback"></div>`;
 }
@@ -790,13 +886,30 @@ function placePuzzleTile(row, col) {
   renderLabPuzzleBody();
 }
 
+/* ============ PERIKSA JAWABAN: RAK BUNGA + PUNNETT ============ */
 function checkLabPuzzle() {
   const mode = LAB.mode;
   const gF = mode === 'mono' ? MissionGame.gametesMono(LAB.father) : MissionGame.gametesDi(LAB.father);
   const gM = mode === 'mono' ? MissionGame.gametesMono(LAB.mother) : MissionGame.gametesDi(LAB.mother);
-  let allCorrect = true;
+
+  // 1) Cek rak bunga F1 & F2
+  let f1Correct = 0, f2Correct = 0, f1Total = LAB.f1Answer.length, f2Total = LAB.f2Answer.length;
+  let potMarks = { f1: [], f2: [] };
+  LAB.f1Answer.forEach((ans, i) => {
+    const ok = LAB.f1Filled[i] === ans;
+    potMarks.f1.push(ok);
+    if (ok) f1Correct++;
+  });
+  LAB.f2Answer.forEach((ans, i) => {
+    const ok = LAB.f2Filled[i] === ans;
+    potMarks.f2.push(ok);
+    if (ok) f2Correct++;
+  });
+
+  // 2) Cek Punnett
+  let allPunnettCorrect = true;
   LAB.puzzleCells.forEach(cell => {
-    if (!cell.value) { allCorrect = false; cell.correct = null; return; }
+    if (!cell.value) { allPunnettCorrect = false; cell.correct = null; return; }
     let isDom;
     if (mode === 'mono') {
       const a1 = gF[cell.row][0], a2 = gM[cell.col][0];
@@ -809,15 +922,46 @@ function checkLabPuzzle() {
     const expected = isDom ? 'purple' : 'white';
     const ok = cell.value === expected;
     cell.correct = ok;
-    if (!ok) allCorrect = false;
+    if (!ok) allPunnettCorrect = false;
   });
+
+  // Tandai pot dengan ✓/✗
+  document.querySelectorAll('.lab-gh-shelf-area .gh-pots').forEach((pots, levelIdx) => {
+    // levelIdx 0 = Parental (skip), 1 = F1, 2 = F2
+    if (levelIdx === 0) return;
+    const marks = levelIdx === 1 ? potMarks.f1 : potMarks.f2;
+    [...pots.children].forEach((pot, i) => {
+      const existing = pot.querySelector('.pot-mark');
+      if (existing) existing.remove();
+      const m = document.createElement('div');
+      m.className = 'pot-mark ' + (marks[i] ? 'ok' : 'no');
+      m.textContent = marks[i] ? '✓' : '✗';
+      m.style.cssText = 'position:absolute;top:-8px;right:-8px;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.85rem;color:#fff;background:' + (marks[i] ? '#10B981' : '#EF4444');
+      pot.style.position = 'relative';
+      pot.appendChild(m);
+    });
+  });
+
   renderLabPuzzleBody();
+
+  // Feedback
   const fb = document.getElementById('labPuzzleFeedback');
+  const allPotCorrect = f1Correct === f1Total && f2Correct === f2Total;
+  const allCorrect = allPotCorrect && allPunnettCorrect;
+
+  const potReport = `F1: ${f1Correct}/${f1Total} benar · F2: ${f2Correct}/${f2Total} benar`;
+  const punnettReport = allPunnettCorrect ? 'Punnett Square: ✓ benar semua' : 'Punnett Square: masih ada yang salah';
+
   if (allCorrect) {
-    fb.innerHTML = `<div class="puzzle-feedback success"><b>✓ Benar! Semua kotak warna tepat.</b><br>
-      Penjelasan ilmiah: Setiap kotak Punnett Square adalah pertemuan satu gamet Ayah dan satu gamet Ibu. Jika salah satu alel dominan (huruf kapital) hadir, fenotipe yang muncul adalah dominan (ungu). Jika kedua alel resesif, fenotipe resesif (putih). Ini sesuai Hukum Mendel I (Segregasi) dan Hukum Mendel II (Asortasi Bebas).</div>`;
+    fb.innerHTML = `<div class="puzzle-feedback success">
+      <b>✓ Benar semua!</b> Rak bunga & Punnett Square tepat.<br>
+      <i>${potReport} · ${punnettReport}</i><br><br>
+      <b>Penjelasan ilmiah:</b> Warna ungu muncul jika keturunan memiliki setidaknya satu alel dominan (huruf kapital, misalnya P atau R). Warna putih muncul jika kedua alel resesif (huruf kecil, pp atau rr). Rak bunga mengikuti Hukum Mendel I (Segregasi) — alel berpisah saat meiosis. Rasio fenotipe F2 untuk monohibrid Pp × Pp = 3 ungu : 1 putih. Untuk dihibrid PPRR × pprr → 9 : 3 : 3 : 1 pada generasi F2 (Hukum Mendel II — Asortasi Bebas).</div>`;
   } else {
-    const kunci = LAB.puzzleCells.map(cell => {
+    // Kunci untuk rak bunga
+    const kunciF1 = LAB.f1Answer.map((a,i) => `F1-${i+1}: <b>${a==='purple'?'Ungu':'Putih'}</b>`).join(' · ');
+    const kunciF2 = LAB.f2Answer.map((a,i) => `F2-${i+1}: <b>${a==='purple'?'Ungu':'Putih'}</b>`).join(' · ');
+    const kunciPunnett = LAB.puzzleCells.map(cell => {
       let expected;
       if (mode === 'mono') {
         const a1 = gF[cell.row][0], a2 = gM[cell.col][0];
@@ -828,10 +972,15 @@ function checkLabPuzzle() {
         const dom = (g1a === g1a.toUpperCase() || g2a === g2a.toUpperCase()) && (g1b === g1b.toUpperCase() || g2b === g2b.toUpperCase());
         expected = dom ? 'Ungu (U)' : 'Putih (P)';
       }
-      return `Baris ${cell.row+1} Kolom ${cell.col+1}: <b>${expected}</b>`;
-    }).join('<br>');
-    fb.innerHTML = `<div class="puzzle-feedback error"><b>✗ Belum tepat.</b> Kotak yang salah ditandai merah. Berikut kunci jawaban yang benar:<br>${kunci}<br><br>
-      <b>Penjelasan ilmiah:</b> Kotak ungu berarti keturunan memiliki setidaknya satu alel dominan (kapital) sehingga sifat dominan yang tampak. Kotak putih berarti kedua alel resesif (kecil) sehingga sifat resesif yang tampak. Ini sesuai Hukum Mendel I dan II.</div>`;
+      return `R${cell.row+1}K${cell.col+1}: <b>${expected}</b>`;
+    }).join(' · ');
+
+    fb.innerHTML = `<div class="puzzle-feedback error">
+      <b>✗ Belum tepat semua.</b><br>
+      ${potReport}<br>${punnettReport}<br><br>
+      <b>Kunci rak bunga:</b><br>${kunciF1}<br>${kunciF2}<br><br>
+      <b>Kunci Punnett Square:</b><br>${kunciPunnett}<br><br>
+      <b>Penjelasan ilmiah:</b> Warna ungu = ada alel dominan (kapital). Warna putih = kedua alel resesif (kecil). Rak bunga mengikuti Hukum Mendel I (Segregasi alel saat meiosis). Rasio F2 monohibrid Pp × Pp = 3 ungu : 1 putih. Dihibrid F1 × F1 = 9 : 3 : 3 : 1 (Hukum Mendel II).</div>`;
   }
 }
 
