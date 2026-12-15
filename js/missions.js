@@ -72,9 +72,7 @@ window.MISSION_DATA = {
       sedang: {
         label: 'Sedang',
         desc: 'Ayah FfHh diketahui. Tebak genotipe Ibu agar diperoleh 9 Furry Horns : 3 Furry No Horns : 3 Smooth Horns : 1 Smooth No Horns.',
-        fatherGenotype: 'FfHh',
-        allowedMother: ['FFHH', 'FfHh', 'ffhh', 'FFhh', 'ffHH'],
-        optimalMother: 'FfHh',
+        fatherGenotype: 'FfHh', allowedMother: ['FFHH', 'FfHh', 'ffhh', 'FFhh', 'ffHH'], optimalMother: 'FfHh',
         target: { 'Furry Horns': 9, 'Furry No Horns': 3, 'Smooth Horns': 3, 'Smooth No Horns': 1 },
         hint: 'Rasio 9:3:3:1 hanya muncul jika kedua induk heterozigot penuh (FfHh × FfHh).',
         scientific: {
@@ -88,9 +86,7 @@ window.MISSION_DATA = {
       sulit: {
         label: 'Sulit',
         desc: 'Ayah FFHH diketahui. Pilih genotipe Ibu agar SEMUA anak heterozigot penuh (FfHh).',
-        fatherGenotype: 'FFHH',
-        allowedMother: ['FFHH', 'FFhh', 'ffHH', 'ffhh', 'FfHh'],
-        optimalMother: 'ffhh',
+        fatherGenotype: 'FFHH', allowedMother: ['FFHH', 'FFhh', 'ffHH', 'ffhh', 'FfHh'], optimalMother: 'ffhh',
         target: { 'Furry Horns': 16 },
         hint: 'Untuk mendapatkan 100% FfHh, Ayah homozigot dominan harus disilangkan dengan Ibu homozigot resesif (ffhh).',
         scientific: {
