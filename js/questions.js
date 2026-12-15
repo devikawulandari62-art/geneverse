@@ -6,6 +6,7 @@ const PRETEST_QUESTIONS = [
   { id:'pre5', level:'C4', question:'Kedua orang tua berambut lurus, namun salah satu anaknya berambut keriting. Analisis yang tepat...', options:['Anak tersebut bukan anak kandung','Kedua orang tua mungkin membawa alel keriting (heterozigot) sehingga anak dapat mewarisi dua alel keriting','Sifat keriting berasal dari lingkungan','Peristiwa tersebut tidak mungkin terjadi'], answer:1, pembahasan:'Jika lurus dominan (LL/Ll) dan keriting resesif (ll), orang tua Ll bisa menghasilkan anak ll (keriting).' }
 ];
 
+/* KUIS MENDEL 1 (dari menu Kuis M1 di dashboard) */
 const QUIZ_MENDEL1 = [
   { id:'m1q1', level:'C2', question:'Hukum Mendel I disebut juga Hukum Segregasi karena menjelaskan tentang...', options:['Pengelompokan alel secara bebas','Pemisahan pasangan alel saat pembentukan gamet','Persilangan dua sifat beda','Pewarisan sifat sitoplasma'], answer:1, pembahasan:'Hukum Mendel I (Segregasi): pasangan alel berpisah saat pembentukan gamet.' },
   { id:'m1q2', level:'C3', question:'Persilangan Pp × pp menghasilkan perbandingan fenotipe...', options:['3 ungu : 1 putih','1 ungu : 1 putih','1 ungu : 3 putih','Semua ungu'], answer:1, pembahasan:'Pp × pp → 2 Pp : 2 pp = 1 : 1.' },
@@ -14,12 +15,29 @@ const QUIZ_MENDEL1 = [
   { id:'m1q5', level:'C2', question:'Gamet yang dihasilkan individu Aa adalah...', options:['AA dan aa','A dan a','Aa saja','A, a, Aa'], answer:1, pembahasan:'Individu Aa menghasilkan gamet A dan a.' }
 ];
 
+/* KUIS MENDEL 2 (dari menu Kuis M2 di dashboard) */
 const QUIZ_MENDEL2 = [
   { id:'m2q1', level:'C2', question:'Hukum Mendel II disebut juga Hukum Asortasi Bebas karena...', options:['Pemisahan alel saat meiosis','Pengelompokan bebas alel dari gen berbeda saat pembentukan gamet','Pewarisan sifat terpaut seks','Mutasi gen'], answer:1, pembahasan:'Hukum Mendel II: alel dari gen berbeda berpasangan bebas saat gamet terbentuk.' },
   { id:'m2q2', level:'C3', question:'Individu RrYy menghasilkan berapa jenis gamet?', options:['2','3','4','8'], answer:2, pembahasan:'RrYy menghasilkan 4 gamet: RY, Ry, rY, ry.' },
   { id:'m2q3', level:'C3', question:'Persilangan RrYy × RrYy menghasilkan perbandingan fenotipe F2...', options:['1:1:1:1','3:1','9:3:3:1','1:2:1'], answer:2, pembahasan:'Dihibrid dengan dominansi penuh → 9:3:3:1.' },
   { id:'m2q4', level:'C4', question:'Dari RrYy × RrYy, kemungkinan keturunan rrYy adalah...', options:['1/16','2/16','3/16','4/16'], answer:1, pembahasan:'P(rr)=1/4, P(Yy)=1/2 → 1/8 = 2/16.' },
   { id:'m2q5', level:'C3', question:'Rasio 9:3:3:1 berlaku apabila...', options:['Kedua gen terpaut','Dominansi penuh dan kedua gen berasortasi bebas','Salah satu gen letal','Ada mutasi'], answer:1, pembahasan:'Berlaku pada dominansi penuh dan asortasi bebas.' }
+];
+
+/* KUIS PEMAHAMAN LIBRARY - MENDEL I (berbeda, singkat, langsung saat membaca) */
+const QUIZ_LIB_MENDEL1 = [
+  { id:'l1q1', level:'C1', question:'Tokoh yang dikenal sebagai Bapak Genetika adalah...', options:['Charles Darwin','Gregor Johann Mendel','Louis Pasteur','Alexander Fleming'], answer:1, pembahasan:'Gregor Johann Mendel adalah Bapak Genetika.' },
+  { id:'l1q2', level:'C1', question:'Tanaman yang digunakan Mendel dalam penelitiannya adalah...', options:['Padi','Kacang ercis (Pisum sativum)','Jagung','Bunga mawar'], answer:1, pembahasan:'Mendel meneliti kacang ercis karena mudah dibudidayakan dan cepat berketurunan.' },
+  { id:'l1q3', level:'C2', question:'Pasangan alel berpisah saat pembentukan gamet merupakan bunyi...', options:['Hukum Mendel I (Segregasi)','Hukum Mendel II (Asortasi Bebas)','Teori Lamarck','Hukum Hardy-Weinberg'], answer:0, pembahasan:'Hukum Mendel I = Hukum Segregasi.' },
+  { id:'l1q4', level:'C3', question:'Persilangan Rr × Rr menghasilkan rasio fenotipe...', options:['1:1','3:1','9:3:3:1','1:2:1'], answer:1, pembahasan:'Rr × Rr → 3 dominan : 1 resesif.' }
+];
+
+/* KUIS PEMAHAMAN LIBRARY - MENDEL II */
+const QUIZ_LIB_MENDEL2 = [
+  { id:'l2q1', level:'C2', question:'Hukum Mendel II dikenal sebagai...', options:['Hukum Segregasi','Hukum Asortasi Bebas','Hukum Dominansi','Hukum Pewarisan Sitoplasma'], answer:1, pembahasan:'Hukum Mendel II = Hukum Asortasi Bebas.' },
+  { id:'l2q2', level:'C2', question:'Persilangan dihibrid memperhatikan berapa sifat beda?', options:['1','2','3','4'], answer:1, pembahasan:'Dihibrid = 2 sifat beda.' },
+  { id:'l2q3', level:'C3', question:'Rasio fenotipe F2 pada dihibrid heterozigot penuh adalah...', options:['1:1','3:1','9:3:3:1','1:2:1'], answer:2, pembahasan:'Dihibrid F2 = 9:3:3:1.' },
+  { id:'l2q4', level:'C3', question:'Individu RrYy menghasilkan... jenis gamet.', options:['2','3','4','8'], answer:2, pembahasan:'RrYy → RY, Ry, rY, ry = 4 gamet.' }
 ];
 
 const FINAL_QUESTIONS = [
@@ -48,4 +66,6 @@ const FINAL_QUESTIONS = [
 window.PRETEST_QUESTIONS = PRETEST_QUESTIONS;
 window.QUIZ_MENDEL1 = QUIZ_MENDEL1;
 window.QUIZ_MENDEL2 = QUIZ_MENDEL2;
+window.QUIZ_LIB_MENDEL1 = QUIZ_LIB_MENDEL1;
+window.QUIZ_LIB_MENDEL2 = QUIZ_LIB_MENDEL2;
 window.FINAL_QUESTIONS = FINAL_QUESTIONS;
