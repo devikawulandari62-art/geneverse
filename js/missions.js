@@ -1,7 +1,12 @@
+/* ============================================================
+   GENEVERSE - missions.js
+   Gen F/f (Furry/Smooth) & H/h (Horns/No Horns)
+   Konsisten dengan Case File.
+   ============================================================ */
 window.MISSION_DATA = {
   mission1: {
     title: 'Mission 1: The Mystery of One Trait',
-    subtitle: 'Selidiki bagaimana satu sifat diwariskan dari Ayah dan Ibu kepada keturunannya.',
+    subtitle: 'Selidiki bagaimana satu sifat (bentuk rambut) diwariskan dari Ayah dan Ibu.',
     type: 'mono',
     traits: { F: 'Furry (Berbulu)', f: 'Smooth (Halus)' },
     levels: {
@@ -13,15 +18,15 @@ window.MISSION_DATA = {
         hint: 'Kedua induk heterozigot (Ff) menghasilkan perbandingan fenotipe 3 Furry : 1 Smooth.',
         scientific: {
           law: 'Hukum Mendel I (Hukum Segregasi)',
-          mechanism: 'Saat meiosis, pasangan alel F dan f berpisah ke gamet yang berbeda. Setiap gamet hanya membawa satu alel.',
+          mechanism: 'Saat meiosis, pasangan alel F dan f berpisah ke gamet berbeda. Setiap gamet hanya membawa satu alel.',
           ratio: 'Genotipe 1 FF : 2 Ff : 1 ff → Fenotipe 3 Furry : 1 Smooth',
-          conclusion: 'Sifat resesif (Smooth/ff) dapat muncul kembali pada F2 meskipun kedua induk berfenotipe dominan (Furry). Alel f tetap diwariskan meski tersembunyi pada fenotipe Ff.',
+          conclusion: 'Sifat resesif (Smooth/ff) dapat muncul kembali pada F2 meskipun kedua induk berfenotipe dominan (Furry). Alel f tetap diwariskan meski tersembunyi pada Ff.',
           refs: 'Clark et al. (2018); Singh (2023)'
         }
       },
       sedang: {
         label: 'Sedang',
-        desc: 'Ayah Ff diketahui. Tebak genotipe Ibu yang tepat agar muncul 1 Smooth dari 4 keturunan.',
+        desc: 'Ayah Ff diketahui. Tebak genotipe Ibu agar muncul 1 Smooth dari 4 keturunan.',
         fatherGenotype: 'Ff', allowedMother: ['FF', 'Ff', 'ff'], optimalMother: 'Ff',
         target: { Furry: 3, Smooth: 1 },
         hint: 'Agar muncul 1/4 Smooth (ff), kedua induk harus membawa alel resesif f. Pilih Ibu Ff.',
