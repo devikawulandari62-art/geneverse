@@ -436,3 +436,59 @@ input, select, textarea { font-family: inherit; }
   .app-header h2 { font-size: 1.15rem; }
   .mg-explain-grid { grid-template-columns: 1fr; }
 }
+/* ============ TOMBOL VIDEO + MODAL VIDEO ============ */
+.btn-video {
+  background: linear-gradient(135deg, #F97316, #EA580C);
+  color: #fff; border: none;
+  padding: 8px 16px; border-radius: 999px; font-size: 0.82rem; font-weight: 700;
+  display: inline-flex; align-items: center; gap: 6px;
+  transition: var(--transition); cursor: pointer;
+}
+.btn-video:hover { transform: translateY(-2px); box-shadow: 0 4px 14px rgba(249,115,22,0.4); }
+.video-modal-wrap { text-align: center; }
+.video-wrap {
+  position: relative; width: 100%; padding-bottom: 56.25%;
+  height: 0; overflow: hidden; border-radius: var(--radius-sm);
+  margin: 0 0 10px; background: #000;
+}
+.video-wrap iframe, .video-wrap video {
+  position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+  border-radius: var(--radius-sm); border: none;
+}
+.video-caption { font-size: .85rem; color: var(--text-light); margin-top: 4px; }
+
+/* ============ KARTU STATISTIK BISA DIKLIK ============ */
+.dash-stat { cursor: pointer; transition: var(--transition); }
+.dash-stat:hover { transform: translateY(-3px); box-shadow: 0 10px 26px rgba(108,74,182,0.18); }
+
+/* ============ TABEL PUNNETT DI JAWABAN CASE FILE ============ */
+.cf-punnett-table {
+  display: grid; gap: 4px; margin-top: 10px;
+  grid-template-columns: 48px repeat(2, 1fr);
+  max-width: 360px;
+}
+.cf-punnett-table.mono { grid-template-columns: 48px repeat(2, 1fr); }
+.cf-punnett-table.di { grid-template-columns: 48px repeat(4, 1fr); }
+.cf-punnett-cell {
+  width: 100%; height: 44px; border-radius: 8px;
+  border: 2px solid #F59E0B; text-align: center;
+  font-weight: 700; font-size: 0.88rem; font-family: monospace;
+  background: #FFFBEB; color: #78350F;
+}
+.cf-punnett-head {
+  width: 100%; height: 44px; border-radius: 8px;
+  background: #FDE68A; border: 2px solid #F59E0B;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 800; font-size: 0.88rem; font-family: monospace; color: #78350F;
+}
+.cf-punnett-head input { width: 100%; height: 100%; border: none; background: transparent; text-align: center; font-family: monospace; font-weight: 800; color: #78350F; font-size: 0.88rem; outline: none; }
+.cf-punnett-cell:focus { outline: none; border-color: #D97706; box-shadow: 0 0 0 3px rgba(245,158,11,0.2); }
+
+/* ============ RESET AKTIVITAS ============ */
+.btn-reset-activity {
+  background: transparent; color: #DC2626; border: 2px solid #DC2626;
+  padding: 10px 20px; border-radius: var(--radius-sm);
+  font-weight: 700; font-size: 0.88rem; cursor: pointer;
+  transition: var(--transition);
+}
+.btn-reset-activity:hover { background: #DC2626; color: #fff; }
