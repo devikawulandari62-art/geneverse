@@ -1,7 +1,5 @@
 /* ============================================================
-   GENEVERSE - missions.js
-   Gen F/f (Furry/Smooth) & H/h (Horns/No Horns)
-   Konsisten dengan Case File.
+   GENEVERSE - missions.js (VERSI PERBAIKAN MISSION 2)
    ============================================================ */
 window.MISSION_DATA = {
   mission1: {
@@ -71,7 +69,7 @@ window.MISSION_DATA = {
         }
       },
       sedang: {
-        label: 'Sedang', desc: 'Ayah FfHh diketahui. Tebak genotipe Ibu agar diperoleh 9 Furry Horns : 3 Furry No Horns : 3 Smooth Horns : 1 Smooth No Horns.',
+        label: 'Sedang', desc: 'Ayah FfHh diketahui. Tebak genotipe Ibu agar diperoleh 9:3:3:1.',
         fatherGenotype: 'FfHh', allowedMother: ['FFHH', 'FfHh', 'ffhh', 'FFhh', 'ffHH'], optimalMother: 'FfHh',
         target: { 'Furry Horns': 9, 'Furry No Horns': 3, 'Smooth Horns': 3, 'Smooth No Horns': 1 },
         hint: 'Rasio 9:3:3:1 hanya muncul jika kedua induk heterozigot penuh (FfHh × FfHh).',
