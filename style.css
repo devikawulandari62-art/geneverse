@@ -553,3 +553,17 @@ input, select, textarea { font-family: inherit; }
   background: #DC2626;
   transform: scale(1.05);
 }
+
+/* ============ FIX HAMBURGER SIDEBAR ============ */
+@media (max-width: 900px) {
+  .sidebar {
+    transform: translateX(-100%);
+    transition: transform 0.3s ease;
+    z-index: 200;
+  }
+  .sidebar.open,
+  .sidebar.open[style] {
+    transform: translateX(0) !important;
+    box-shadow: 4px 0 24px rgba(0,0,0,0.3);
+  }
+}
