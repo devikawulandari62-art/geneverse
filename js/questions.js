@@ -1,8 +1,9 @@
 /* ============================================================
-   GENEVERSE - questions.js (FINAL: Pre-Test = Final Evaluation)
+   GENEVERSE - questions.js (FINAL UTUH)
+   Pre-Test = Final Evaluation (20 soal identik)
+   Perbaikan: No. 6 → Mendel II, No. 14 → "kotak kombinasi"
    ============================================================ */
 
-/* ==================== 20 SOAL UTAMA (Pre-Test & Final identik) ==================== */
 const FINAL_QUESTIONS = [
   { id:'f1', level:'C1', question:'Gen terletak pada...', options:['Membran sel','Kromosom','Ribosom','Lisosom'], answer:1, pembahasan:'Gen terletak pada kromosom di dalam inti sel.' },
   { id:'f2', level:'C1', question:'Alel adalah...', options:['Bagian dari kromosom','Bentuk alternatif dari suatu gen','Sel kelamin','Hormon pertumbuhan'], answer:1, pembahasan:'Alel = bentuk alternatif gen pada lokus sama pada kromosom homolog.' },
