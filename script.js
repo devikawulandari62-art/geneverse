@@ -198,19 +198,22 @@ function showHelp() {
       <p>Klik tombol <b>?</b> di kanan atas untuk membuka panduan ini kapan saja.</p>
     `},
     { id:'casefile', label:'Case File', html:`
-      <h4>Case File (Berkas Kasus)</h4>
-      <p>Di sini ada <b>2 kasus</b> yang harus kamu pecahkan:</p>
-      <ul>
-        <li><b>Kasus 1</b> — Misteri sifat keluarga (Furry/Smooth)</li>
-        <li><b>Kasus 2</b> — Rahasia dua sifat keturunan (Furry + Horns)</li>
-      </ul>
-      <h4>Cara Pakai</h4>
-      <ol>
-        <li>Baca ceritanya dengan teliti.</li>
-        <li>Klik <b>Dengarkan</b> kalau mau dibacakan.</li>
-        <li>Klik <b>Mulai Penyelidikan</b> untuk masuk ke Mission.</li>
-      </ol>
-    `},
+  <h4>Case File (Berkas Kasus)</h4>
+  <p>Di sini ada <b>2 kasus</b> yang harus kamu pecahkan <b>bersama kelompok</b>:</p>
+  <ul>
+    <li><b>Kasus 1</b> — Misteri sifat keluarga (Furry/Smooth)</li>
+    <li><b>Kasus 2</b> — Rahasia dua sifat keturunan (Furry + Horns)</li>
+  </ul>
+  <h4>Alur Kerja Kelompok</h4>
+  <ol>
+    <li><b>Bentuk kelompok</b> (3–4 siswa).</li>
+    <li>Baca kedua kasus dengan teliti.</li>
+    <li>Gunakan <b>Mission 1</b> &amp; <b>Mission 2</b> untuk mencoba simulasi dan mengumpulkan data.</li>
+    <li>Buka <b>Mission Report</b> → isi <b>laporan penyelidikan</b> + <b>jawab 5 pertanyaan Case File</b> (tombol <b>📝 Jawab Pertanyaan Case File</b> ada di Mission setelah selesai).</li>
+    <li><b>Presentasikan</b> hasil laporan di depan kelas bersama kelompokmu.</li>
+  </ol>
+  <p><b>Catatan:</b> Jawaban Case File hanya tersimpan di browser — tidak dikirim ke Google Sheets. Untuk presentasi kelompok, cukup 1 perangkat.</p>
+`},
     { id:'library', label:'Library', html:`
       <h4>Genetic Library (Perpustakaan)</h4>
       <p>Di sini ada <b>4 bab materi</b>:</p>
