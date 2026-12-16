@@ -567,3 +567,5 @@ input, select, textarea { font-family: inherit; }
     box-shadow: 4px 0 24px rgba(0,0,0,0.3);
   }
 }
+.case-card ol { line-height: 1.8; }
+.case-card[style*="background"] { border-radius: var(--radius); }
