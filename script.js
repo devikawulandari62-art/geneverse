@@ -124,14 +124,21 @@ function goToPage(page) {
   const sb = document.querySelector('.sidebar');
   if (sb) sb.classList.remove('open');
 }
-function toggleSidebar() { const sb = document.querySelector('.sidebar'); if (sb) sb.classList.toggle('open'); }
-function logout() {
-  if (!confirm('Yakin ingin keluar?')) return;
-  stopTTS();
-  STATE.student = null; STATE.progress = {}; STATE.badges = [];
-  localStorage.removeItem('geneverse_student');
-  goToPage('home');
-  showToast('Berhasil keluar', 'info');
+function toggleSidebar() {
+  const sb = document.querySelector('.sidebar');
+  if (!sb) return;
+  sb.classList.toggle('open');
+  // Tutup sidebar kalau klik di luar area sidebar
+  if (sb.classList.contains('open')) {
+    setTimeout(() => {
+      document.addEventListener('click', function closeOnClickOutside(ev) {
+        if (!sb.contains(ev.target) && !ev.target.closest('.menu-toggle')) {
+          sb.classList.remove('open');
+          document.removeEventListener('click', closeOnClickOutside);
+        }
+      });
+    }, 100);
+  }
 }
 
 /* ================= RESET AKTIVITAS ================= */
@@ -461,9 +468,9 @@ function renderDashboard() {
     { key:'library', icon:ICONS.book, color:'green', label:'Library', sub:'Materi Hukum Mendel', target:'library' },
     { key:'lab', icon:ICONS.flask, color:'teal', label:'Lab', sub:'Rak bunga & puzzle', target:'lab' },
     { key:'mission1', icon:ICONS.target, color:'purple', label:'Mission 1', sub:'Monohibrid', target:'mission1' },
-    { key:'quiz_mendel1', icon:ICONS.check, color:'green', label:'Kuis M1', sub:'Uji Mendel I', target:'quiz1' },
-    { key:'mission2', icon:ICONS.target, color:'pink', label:'Mission 2', sub:'Dihibrid', target:'mission2' },
-    { key:'quiz_mendel2', icon:ICONS.check, color:'green', label:'Kuis M2', sub:'Uji Mendel II', target:'quiz2' },
+{ key:'quiz_mendel1', icon:ICONS.check, color:'green', label:'Kuis M1', sub:'Uji Mendel I', target:'quiz1' },
+{ key:'mission2', icon:ICONS.target, color:'pink', label:'Mission 2', sub:'Dihibrid', target:'mission2' },
+{ key:'quiz_mendel2', icon:ICONS.check, color:'green', label:'Kuis M2', sub:'Uji Mendel II', target:'quiz2' },
     { key:'puzzle', icon:ICONS.puzzle, color:'yellow', label:'Teka-Teki', sub:'Game santai', target:'puzzle' },
     { key:'final', icon:ICONS.flag, color:'red', label:'Final Test', sub:'20 soal evaluasi', target:'final' },
     { key:'reflection', icon:ICONS.star, color:'yellow', label:'Reflection', sub:'Refleksi & badge', target:'reflection' }
@@ -779,46 +786,72 @@ function renderCaseFile() {
 
 /* ================= LIBRARY ================= */
 window.__libTab = 'A';
+window.__libTab = 'A';
 function renderLibrary() {
   const c = document.getElementById('libraryContainer');
   if (!c) return;
 
   const sections = [
-    { id:'A', title:'A. Percobaan Gregor Johann Mendel',
-      video:{ type:'drive', id:'1x49Yl79e50X6ZFcv4HSpQkGCnqRINBOH', caption:'Video Pembelajaran: Percobaan Mendel' },
+    { id:'A', title:'A. Prinsip Dasar Pewarisan Sifat',
+      video:{ type:'drive', id:'1OFWbcAxbCXaDfkB-PYLNQ0kTMitc4Uv2', caption:'Video Pembelajaran: Prinsip Dasar Pewarisan Sifat' },
       content:`
-        <p>Gregor Johann Mendel merupakan ilmuwan yang dikenal sebagai Bapak Genetika karena penelitiannya menjadi dasar pemahaman mengenai pewarisan sifat. Mendel melakukan penelitian menggunakan tanaman kacang ercis (<i>Pisum sativum</i>) karena tanaman tersebut mudah dibudidayakan, memiliki masa generasi relatif singkat, menghasilkan banyak keturunan, dan mempunyai karakteristik yang mudah diamati (Clark et al., 2018).</p>
-        <p>Mendel melakukan persilangan antara tanaman kacang ercis yang memiliki sifat berbeda. Salah satu contohnya adalah persilangan tanaman berbunga ungu dengan tanaman berbunga putih. Hasil persilangan menunjukkan bahwa keturunan pertama (F1) memiliki bunga ungu, sedangkan sifat bunga putih tidak tampak. Ketika keturunan F1 disilangkan kembali, sifat bunga putih muncul pada keturunan kedua (F2) (Clark et al., 2018).</p>
-        <p>Hasil percobaan tersebut membantu Mendel merumuskan prinsip dasar pewarisan sifat (Singh, 2023).</p>`,
-      ttsText:'Bagian A. Percobaan Gregor Johann Mendel. Gregor Johann Mendel adalah Bapak Genetika. Mendel meneliti tanaman kacang ercis. Persilangan bunga ungu dan putih menghasilkan F1 bunga ungu semua. Ketika F1 disilangkan kembali muncul F2 bunga putih. Ini dasar Hukum Mendel I dan II.' },
-    { id:'B', title:'B. Istilah-Istilah dalam Pewarisan Sifat',
+        <p>Pewarisan sifat merupakan proses penurunan karakteristik atau ciri-ciri dari induk kepada keturunannya melalui informasi genetik. Proses ini menyebabkan seorang anak memiliki beberapa karakteristik yang mirip dengan orang tuanya, meskipun tidak seluruh ciri yang dimiliki sama. Informasi genetik yang diwariskan tersimpan dalam DNA yang menyusun kromosom di dalam inti sel. Pada DNA terdapat gen yang berperan sebagai pembawa informasi untuk menentukan karakteristik suatu organisme (Sutia et al., 2025).</p>
+        <h4>1. Gen, DNA, dan Kromosom</h4>
+        <p>DNA (<i>Deoxyribonucleic Acid</i>) merupakan molekul yang menyimpan informasi genetik suatu organisme. DNA tersusun dalam struktur yang disebut kromosom. Di dalam kromosom terdapat banyak gen yang membawa informasi untuk mengatur perkembangan dan karakteristik makhluk hidup. Gen dapat memengaruhi berbagai sifat, seperti warna bunga, bentuk biji, warna rambut, dan karakteristik lainnya (Sutia et al., 2025).</p>
+        <h4>2. Alel</h4>
+        <p>Alel merupakan bentuk alternatif dari suatu gen yang menempati posisi atau lokus yang sama pada kromosom homolog. Setiap individu umumnya memiliki dua alel untuk satu gen, yaitu satu alel yang diwariskan dari induk jantan dan satu alel dari induk betina. Alel dapat memiliki bentuk yang sama maupun berbeda, sehingga menghasilkan variasi susunan genetik pada keturunannya (Sutia et al., 2025).</p>
+        <h4>3. Genotipe dan Fenotipe</h4>
+        <p>Genotipe merupakan susunan gen atau kombinasi alel yang dimiliki oleh suatu individu. Sementara itu, fenotipe merupakan karakteristik yang dapat diamati atau dikenali pada suatu organisme sebagai hasil ekspresi genotipe dan pengaruh lingkungan. Sebagai contoh, tanaman kacang ercis yang memiliki genotipe BB atau Bb dapat menunjukkan fenotipe biji bulat apabila alel B bersifat dominan terhadap alel b (Sutia et al., 2025).</p>
+        <p>Berdasarkan kombinasi alelnya, genotipe dapat dibedakan menjadi tiga jenis berikut:</p>
+        <ul>
+          <li><b>Homozigot dominan</b>, yaitu individu yang memiliki dua alel dominan yang sama, misalnya BB.</li>
+          <li><b>Heterozigot</b>, yaitu individu yang memiliki dua alel berbeda, misalnya Bb.</li>
+          <li><b>Homozigot resesif</b>, yaitu individu yang memiliki dua alel resesif yang sama, misalnya bb.</li>
+        </ul>
+        <h4>4. Sifat Dominan dan Resesif</h4>
+        <p>Sifat dominan merupakan sifat yang dapat muncul pada individu meskipun hanya memiliki satu alel dominan. Sebaliknya, sifat resesif merupakan sifat yang umumnya baru muncul apabila individu memiliki dua alel resesif dalam keadaan homozigot. Dalam penulisan simbol genetika, alel dominan biasanya dilambangkan dengan huruf kapital, sedangkan alel resesif menggunakan huruf kecil (Sutia et al., 2025).</p>`,
+      ttsText:'Bagian A. Prinsip Dasar Pewarisan Sifat. Pewarisan sifat adalah proses penurunan karakteristik dari induk kepada keturunannya melalui informasi genetik. Informasi genetik tersimpan dalam DNA yang menyusun kromosom di dalam inti sel. Pada DNA terdapat gen pembawa informasi sifat. Alel adalah bentuk alternatif gen pada lokus yang sama. Genotipe adalah susunan alel, fenotipe adalah ciri yang dapat diamati. Genotipe dapat homozigot dominan seperti BB, heterozigot seperti Bb, atau homozigot resesif seperti bb. Sifat dominan muncul bila ada satu alel dominan, sifat resesif muncul bila dua alel resesif homozigot.' },
+
+    { id:'B', title:'B. Percobaan Gregor Johann Mendel',
       video:{ type:'drive', id:'', caption:'' },
       content:`
-        <p>Sebelum mempelajari persilangan monohibrid dan dihibrid, terdapat beberapa istilah penting dalam pewarisan sifat (Clark et al., 2018).</p>
+        <p>Gregor Johann Mendel merupakan ilmuwan yang dikenal sebagai Bapak Genetika karena penelitiannya menjadi dasar pemahaman mengenai pewarisan sifat. Mendel melakukan penelitian menggunakan tanaman kacang ercis (<i>Pisum sativum</i>) karena tanaman tersebut mudah dibudidayakan, memiliki masa generasi relatif singkat, menghasilkan banyak keturunan, dan mempunyai karakteristik yang mudah diamati. Karakteristik yang diamati antara lain warna bunga, bentuk biji, warna biji, dan tinggi batang (Clark et al., 2018).</p>
+        <p>Mendel melakukan persilangan antara tanaman kacang ercis yang memiliki sifat berbeda. Salah satu contohnya adalah persilangan tanaman berbunga ungu dengan tanaman berbunga putih. Hasil persilangan menunjukkan bahwa keturunan pertama (F1) memiliki bunga ungu, sedangkan sifat bunga putih tidak tampak. Ketika keturunan F1 disilangkan kembali, sifat bunga putih muncul pada keturunan kedua (F2). Hasil tersebut menunjukkan bahwa sifat yang tidak tampak pada generasi pertama tidak hilang, tetapi dapat diwariskan dan muncul kembali pada generasi berikutnya (Clark et al., 2018).</p>
+        <p>Hasil percobaan tersebut membantu Mendel merumuskan prinsip dasar pewarisan sifat. Prinsip tersebut menjelaskan bahwa setiap individu memiliki pasangan alel untuk suatu gen dan alel-alel tersebut dapat berpisah ketika pembentukan gamet. Selain itu, alel dari pasangan gen yang berbeda dapat dikelompokkan secara bebas ketika gamet terbentuk, selama gen-gen tersebut mengalami asortasi bebas (Singh, 2023).</p>`,
+      ttsText:'Bagian B. Percobaan Gregor Johann Mendel. Gregor Johann Mendel adalah Bapak Genetika. Mendel meneliti tanaman kacang ercis karena mudah dibudidayakan dan cepat berketurunan. Persilangan bunga ungu dan putih menghasilkan F1 bunga ungu semua. Ketika F1 disilangkan kembali muncul F2 bunga putih. Ini dasar Hukum Mendel I dan II.' },
+
+    { id:'C', title:'C. Istilah-Istilah dalam Pewarisan Sifat',
+      video:{ type:'drive', id:'', caption:'' },
+      content:`
+        <p>Sebelum mempelajari persilangan monohibrid dan dihibrid, terdapat beberapa istilah penting dalam pewarisan sifat. Istilah-istilah tersebut digunakan untuk menjelaskan hubungan antara informasi genetik yang dimiliki individu dengan karakteristik yang dapat diamati pada keturunannya (Clark et al., 2018).</p>
         <ol>
-          <li><b>Gen</b> — materi genetik pembawa informasi sifat (Singh, 2023).</li>
-          <li><b>Alel</b> — bentuk alternatif gen pada lokus sama (Singh, 2023).</li>
-          <li><b>Genotipe</b> — susunan alel, misal PP, Pp, pp (Clark et al., 2018).</li>
-          <li><b>Fenotipe</b> — ciri yang dapat diamati (Clark et al., 2018).</li>
-          <li><b>Sifat dominan</b> — tampak bila ada alel kapital (Singh, 2023).</li>
-          <li><b>Sifat resesif</b> — tampak bila dua alel kecil (Singh, 2023).</li>
-          <li><b>Homozigot</b> — dua alel sama (PP/pp) (Clark et al., 2018).</li>
-          <li><b>Heterozigot</b> — dua alel berbeda (Pp) (Clark et al., 2018).</li>
-          <li><b>Parental (P)</b> — generasi induk (Singh, 2023).</li>
-          <li><b>Filial (F)</b> — keturunan (F1, F2) (Singh, 2023).</li>
-          <li><b>Gamet (G)</b> — sel kelamin pembawa satu alel (Clark et al., 2018).</li>
-        </ol>`,
-      ttsText:'Bagian B. Istilah-istilah dalam pewarisan sifat. Gen adalah materi genetik pembawa sifat. Alel adalah bentuk alternatif gen. Genotipe adalah susunan alel. Fenotipe adalah ciri yang dapat diamati. Sifat dominan tampak bila ada alel kapital. Sifat resesif tampak bila dua alel kecil. Homozigot berarti dua alel sama, heterozigot dua alel berbeda. Parental adalah induk, Filial keturunan, Gamet sel kelamin pembawa satu alel.' },
-    { id:'C', title:'C. Hukum Mendel I: Persilangan Monohibrid',
+          <li><b>Gen</b> merupakan bagian dari materi genetik yang membawa informasi untuk menentukan suatu karakteristik makhluk hidup. Gen diwariskan dari induk kepada keturunannya (Singh, 2023).</li>
+          <li><b>Alel</b> merupakan bentuk alternatif dari suatu gen yang menempati lokasi yang sama pada kromosom homolog. Sebagai contoh, gen yang mengatur warna bunga dapat memiliki alel untuk warna ungu dan alel untuk warna putih (Singh, 2023).</li>
+          <li><b>Genotipe</b> merupakan susunan atau kombinasi alel yang dimiliki individu. Genotipe dituliskan menggunakan huruf, misalnya PP, Pp, atau pp (Clark et al., 2018).</li>
+          <li><b>Fenotipe</b> merupakan karakteristik yang dapat diamati pada makhluk hidup, seperti warna bunga, bentuk biji, atau tinggi batang. Fenotipe terbentuk melalui ekspresi gen dan dapat dipengaruhi oleh lingkungan (Clark et al., 2018).</li>
+          <li><b>Sifat dominan</b> merupakan sifat yang dapat tampak apabila individu memiliki setidaknya satu alel dominan. Alel dominan biasanya ditulis menggunakan huruf kapital, misalnya P (Singh, 2023).</li>
+          <li><b>Sifat resesif</b> merupakan sifat yang umumnya tampak apabila individu memiliki dua alel resesif. Alel resesif biasanya ditulis menggunakan huruf kecil, misalnya p (Singh, 2023).</li>
+          <li><b>Homozigot</b> merupakan kondisi ketika individu memiliki dua alel yang sama untuk suatu gen. Homozigot dominan ditulis PP, sedangkan homozigot resesif ditulis pp (Clark et al., 2018).</li>
+          <li><b>Heterozigot</b> merupakan kondisi ketika individu memiliki dua alel berbeda untuk suatu gen, misalnya Pp (Clark et al., 2018).</li>
+          <li><b>Parental (P)</b> merupakan generasi induk yang disilangkan dalam suatu percobaan persilangan (Singh, 2023).</li>
+          <li><b>Filial (F)</b> merupakan generasi keturunan yang dihasilkan dari persilangan. F1 menunjukkan keturunan pertama, sedangkan F2 menunjukkan keturunan kedua (Singh, 2023).</li>
+          <li><b>Gamet (G)</b> merupakan sel kelamin yang membawa satu alel dari setiap pasangan gen. Gamet terbentuk melalui proses pembelahan meiosis (Clark et al., 2018).</li>
+        </ol>
+        <p>Istilah-istilah tersebut saling berkaitan dalam proses pewarisan sifat. Genotipe induk menentukan kombinasi alel yang dapat dibawa oleh gamet, sedangkan pertemuan gamet dari kedua induk menghasilkan kemungkinan genotipe dan fenotipe keturunannya (Singh, 2023).</p>`,
+      ttsText:'Bagian C. Istilah-istilah dalam pewarisan sifat. Gen adalah materi genetik pembawa sifat. Alel adalah bentuk alternatif gen. Genotipe adalah susunan alel. Fenotipe adalah ciri yang dapat diamati. Sifat dominan tampak bila ada alel kapital. Sifat resesif tampak bila dua alel kecil. Homozigot berarti dua alel sama, heterozigot dua alel berbeda. Parental adalah induk, Filial keturunan, Gamet sel kelamin pembawa satu alel.' },
+
+    { id:'D', title:'D. Hukum Mendel I: Persilangan Monohibrid',
       video:{ type:'drive', id:'', caption:'' },
       content:`
         <h4>1. Pengertian Hukum Mendel I</h4>
-        <p>Hukum Mendel I (Hukum Segregasi) menyatakan setiap individu memiliki sepasang alel untuk suatu gen. Saat gamet terbentuk, pasangan alel berpisah sehingga setiap gamet membawa satu alel (Singh, 2023).</p>
+        <p>Hukum Mendel I disebut juga Hukum Segregasi atau Hukum Pemisahan Alel. Hukum ini menyatakan bahwa setiap individu memiliki sepasang alel untuk suatu gen. Ketika gamet terbentuk, pasangan alel tersebut akan berpisah sehingga setiap gamet hanya membawa satu alel. Prinsip ini menyebabkan keturunan memperoleh satu alel dari masing-masing induknya (Singh, 2023).</p>
+        <p>Pemisahan alel terjadi berkaitan dengan proses pembelahan meiosis, khususnya ketika pasangan kromosom homolog berpisah pada meiosis I. Alel suatu gen yang terletak pada kromosom homolog akan ikut terpisah menuju sel yang berbeda. Setiap gamet yang dihasilkan membawa satu anggota dari setiap pasangan alel (Clark et al., 2018). Menurut Mustami dan Muthiadin (2021), proses meiosis berperan dalam pembentukan sel kelamin yang membawa setengah jumlah kromosom dari sel tubuh.</p>
         <h4>2. Pengertian Persilangan Monohibrid</h4>
-        <p>Persilangan monohibrid memperhatikan <b>satu sifat beda</b>. Contohnya warna bunga ungu (P dominan) dan putih (p resesif). Genotipe PP dan Pp berbunga ungu, pp berbunga putih (Mustami & Muthiadin, 2021).</p>
+        <p>Persilangan monohibrid merupakan persilangan antara dua individu yang memperhatikan satu sifat beda. Sifat yang diamati dapat berupa warna bunga, bentuk biji, atau tinggi tanaman (Clark et al., 2018).</p>
+        <p>Persilangan monohibrid melibatkan satu lokus gen dengan dua alel yang diamati, misalnya P dan p untuk warna bunga. Alel P dapat menunjukkan sifat bunga ungu yang dominan, sedangkan alel p menunjukkan sifat bunga putih yang resesif. Individu dengan genotipe PP dan Pp akan memiliki bunga ungu, sedangkan individu dengan genotipe pp akan memiliki bunga putih (Mustami & Muthiadin, 2021).</p>
         <h4>3. Proses Persilangan Monohibrid</h4>
-        <p><b>a. Persilangan induk (P)</b>: PP × pp → gamet P dan p → F1 semua Pp (bunga ungu).</p>
-        <p><b>b. Persilangan sesama F1</b>: Pp × Pp → gamet P dan p dari masing-masing induk → F2 bergenotipe PP, Pp, Pp, pp (Singh, 2023).</p>
+        <p><b>a. Persilangan induk (P) untuk menghasilkan F1</b><br>Tanaman berbunga ungu homozigot dominan disilangkan dengan tanaman berbunga putih homozigot resesif. Genotipe induknya adalah PP × pp. Tanaman pertama menghasilkan gamet P, sedangkan tanaman kedua menghasilkan gamet p. Pertemuan kedua gamet tersebut menghasilkan keturunan F1 dengan genotipe Pp (Clark et al., 2018). Seluruh keturunan F1 memiliki genotipe Pp atau heterozigot. Fenotipe yang muncul adalah bunga ungu karena alel P bersifat dominan terhadap alel p.</p>
+        <p><b>b. Persilangan sesama F1 untuk menghasilkan F2</b><br>Tanaman F1 yang memiliki genotipe Pp kemudian disilangkan dengan tanaman F1 lainnya yang juga memiliki genotipe Pp. Masing-masing induk menghasilkan dua jenis gamet, yaitu P dan p. Pertemuan gamet tersebut memungkinkan terbentuknya keturunan dengan genotipe PP, Pp, dan pp (Singh, 2023).</p>
         <h4>4. Diagram Persilangan Monohibrid</h4>
         <div class="punnett-wrap"><table class="punnett-table">
           <tr><th>Gamet</th><th>P</th><th>p</th></tr>
@@ -826,20 +859,22 @@ function renderLibrary() {
           <tr><th>p</th><td class="gen-hetero">Pp</td><td class="gen-recessive">pp</td></tr>
         </table></div>
         <h4>5. Perbandingan Genotipe dan Fenotipe Keturunan</h4>
-        <p>Genotipe: <b>1 PP : 2 Pp : 1 pp</b> (Clark et al., 2018).</p>
-        <p>Fenotipe: <b>3 ungu : 1 putih</b> (Singh, 2023).</p>
-        <h4>Contoh Soal: Biji Bulat vs Keriput</h4>
-        <div class="data-genetik">R = biji bulat (dominan)<br>r = biji keriput (resesif)<br>P: RR × rr → F1: Rr<br>F1 × F1: Rr × Rr → F2: RR, Rr, Rr, rr<br>Rasio genotipe: 1 : 2 : 1 | Rasio fenotipe: 3 : 1</div>`,
-      ttsText:'Bagian C. Hukum Mendel Satu, persilangan monohibrid. Hukum Segregasi menyatakan pasangan alel berpisah saat pembentukan gamet. Monohibrid memperhatikan satu sifat beda. Induk PP disilang pp menghasilkan F1 semua Pp bunga ungu. F1 disilang sesamanya menghasilkan F2 rasio genotipe satu PP banding dua Pp banding satu pp, fenotipe tiga ungu banding satu putih.' },
-    { id:'D', title:'D. Hukum Mendel II: Persilangan Dihibrid',
+        <p>Perbandingan genotipe: <b>1 PP : 2 Pp : 1 pp</b> (Clark et al., 2018).</p>
+        <p>Perbandingan fenotipe: <b>3 bunga ungu : 1 bunga putih</b> (Singh, 2023).</p>
+        <p>Perbandingan 3:1 berarti dari empat kemungkinan keturunan, tiga bagian berbunga ungu dan satu bagian berbunga putih (75% ungu, 25% putih) (Clark et al., 2018).</p>`,
+      ttsText:'Bagian D. Hukum Mendel Satu, persilangan monohibrid. Hukum Segregasi menyatakan pasangan alel berpisah saat pembentukan gamet. Monohibrid memperhatikan satu sifat beda. Induk PP disilang pp menghasilkan F1 semua Pp bunga ungu. F1 disilang sesamanya menghasilkan F2 rasio genotipe satu PP banding dua Pp banding satu pp, fenotipe tiga ungu banding satu putih.' },
+
+    { id:'E', title:'E. Hukum Mendel II: Persilangan Dihibrid',
       video:{ type:'drive', id:'', caption:'' },
       content:`
         <h4>1. Pengertian Hukum Mendel II</h4>
-        <p>Hukum Mendel II (Hukum Asortasi Bebas) menyatakan alel dari pasangan gen berbeda dapat bergabung bebas saat gamet terbentuk (Singh, 2023).</p>
+        <p>Hukum Mendel II disebut juga Hukum Asortasi Bebas atau Hukum Pengelompokan Alel Secara Bebas. Hukum ini menyatakan bahwa alel dari suatu pasangan gen dapat bergabung dengan alel dari pasangan gen lainnya secara bebas ketika gamet terbentuk (Singh, 2023).</p>
+        <p>Asortasi bebas berkaitan dengan proses meiosis I, ketika pasangan kromosom homolog tersusun secara acak sebelum berpisah menuju sel yang berbeda (Clark et al., 2018).</p>
         <h4>2. Pengertian Persilangan Dihibrid</h4>
-        <p>Persilangan dihibrid memperhatikan <b>dua sifat beda</b>. Contoh: warna biji (Y kuning dominan, y hijau resesif) dan bentuk biji (R bulat dominan, r keriput resesif) (Clark et al., 2018).</p>
+        <p>Persilangan dihibrid merupakan persilangan antara dua individu dengan memperhatikan dua sifat beda sekaligus. Contohnya adalah persilangan tanaman kacang ercis yang diamati berdasarkan warna biji dan bentuk biji (Clark et al., 2018).</p>
+        <p>Simbol Y menunjukkan alel biji kuning (dominan), y biji hijau (resesif); R biji bulat (dominan), r biji keriput (resesif) (Singh, 2023).</p>
         <h4>3. Proses Persilangan Dihibrid</h4>
-        <p><b>a. Persilangan induk (P)</b>: YYRR × yyrr → gamet YR dan yr → F1 semua YyRr (biji kuning bulat).</p>
+        <p><b>a. Persilangan induk (P)</b>: YYRR × yyrr → gamet YR dan yr → F1 semua YyRr (biji kuning bulat) (Singh, 2023).</p>
         <p><b>b. Persilangan sesama F1</b>: YyRr × YyRr → masing-masing induk menghasilkan 4 gamet: YR, Yr, yR, yr (Singh, 2023).</p>
         <h4>4. Diagram Persilangan Dihibrid</h4>
         <div class="punnett-wrap"><table class="punnett-table">
@@ -850,10 +885,32 @@ function renderLibrary() {
           <tr><th>yr</th><td>YyRr</td><td>Yyrr</td><td>yyRr</td><td>yyrr</td></tr>
         </table></div>
         <h4>5. Perbandingan Fenotipe Keturunan</h4>
-        <p>Perbandingan fenotipe F2: <b>9 : 3 : 3 : 1</b> (Clark et al., 2018). Berlaku pada dominansi penuh & asortasi bebas.</p>
-        <h4>Contoh Soal</h4>
-        <div class="data-genetik">P: RRYY × rryy → F1: RrYy<br>F1 × F1: RrYy × RrYy<br>Gamet: RY, Ry, rY, ry<br>Rasio fenotipe F2: 9 bulat kuning : 3 bulat hijau : 3 keriput kuning : 1 keriput hijau</div>`,
-      ttsText:'Bagian D. Hukum Mendel Dua, persilangan dihibrid. Hukum Asortasi Bebas menyatakan alel dari gen berbeda berpasangan bebas saat gamet terbentuk. Persilangan YYRR dengan yyrr menghasilkan F1 YyRr. F1 disilang sesamanya menghasilkan 16 kombinasi dengan rasio fenotipe sembilan banding tiga banding tiga banding satu.' }
+        <p>Perbandingan fenotipe F2: <b>9 : 3 : 3 : 1</b> (9 biji kuning bulat : 3 biji kuning keriput : 3 biji hijau bulat : 1 biji hijau keriput) (Clark et al., 2018).</p>
+        <p>Rasio ini berlaku pada dominansi penuh dan kedua gen berasortasi bebas. Gen yang terletak berdekatan pada kromosom yang sama dapat diwariskan bersama sehingga hasil persilangan tidak selalu mengikuti rasio tersebut (Clark et al., 2018).</p>`,
+      ttsText:'Bagian E. Hukum Mendel Dua, persilangan dihibrid. Hukum Asortasi Bebas menyatakan alel dari gen berbeda berpasangan bebas saat gamet terbentuk. Persilangan YYRR dengan yyrr menghasilkan F1 YyRr. F1 disilang sesamanya menghasilkan 16 kombinasi dengan rasio fenotipe sembilan banding tiga banding tiga banding satu.' },
+
+    { id:'F', title:'F. Penyimpangan Semu Hukum Mendel',
+      video:{ type:'drive', id:'', caption:'' },
+      content:`
+        <p>Penyimpangan semu Hukum Mendel merupakan peristiwa pewarisan sifat yang menghasilkan perbandingan fenotipe keturunan berbeda dari rasio yang umumnya ditemukan dalam persilangan Mendel. Peristiwa ini disebut penyimpangan semu karena tidak berarti bahwa Hukum Mendel benar-benar dilanggar. Prinsip pemisahan alel saat pembentukan gamet tetap berlangsung, tetapi interaksi antara dua gen atau lebih dapat memengaruhi ekspresi fenotipe keturunan sehingga menghasilkan rasio yang berbeda dari perbandingan dihibrid 9 : 3 : 3 : 1 (Mustami & Muthiadin, 2021).</p>
+        <h4>1. Interaksi Gen</h4>
+        <p>Interaksi gen merupakan peristiwa ketika dua pasang gen atau lebih yang bukan merupakan alel satu sama lain bekerja sama dalam menentukan suatu karakteristik. Interaksi tersebut dapat menyebabkan suatu gen menutupi, memengaruhi, atau bekerja bersama gen lainnya dalam menghasilkan fenotipe tertentu. Salah satu bentuk interaksi gen yang menyebabkan perubahan rasio fenotipe adalah epistasis (Mustami & Muthiadin, 2021).</p>
+        <h4>2. Epistasis dan Hipostasis</h4>
+        <p>Epistasis merupakan peristiwa ketika suatu gen menutupi atau menghambat ekspresi gen lain yang bukan alelnya. Gen yang menutupi ekspresi gen lain disebut gen epistatik, sedangkan gen yang ekspresinya tertutupi disebut gen hipostatik. Interaksi tersebut menyebabkan beberapa kombinasi genotipe menghasilkan fenotipe yang sama sehingga jumlah kelompok fenotipe keturunan menjadi berbeda dari rasio dihibrid normal (Clark et al., 2018).</p>
+        <p>Berdasarkan pola interaksinya, epistasis dapat dibedakan menjadi beberapa bentuk berikut:</p>
+        <h4>a. Epistasis Resesif</h4>
+        <p>Epistasis resesif terjadi ketika sepasang alel resesif dalam keadaan homozigot menutupi ekspresi gen lain. Peristiwa ini menghasilkan rasio fenotipe F2 sebesar <b>9 : 3 : 4</b>.</p>
+        <p>Contohnya pada pewarisan warna bulu anjing Labrador. Gen B menentukan warna pigmen hitam atau cokelat, sedangkan gen E berperan dalam penyebaran pigmen pada rambut. Individu dengan genotipe ee tidak dapat menyebarkan pigmen sehingga bulunya kuning, terlepas dari kombinasi alel pada gen B (Singh, 2023).</p>
+        <h4>b. Epistasis Dominan</h4>
+        <p>Epistasis dominan terjadi ketika satu alel dominan dari suatu gen mampu menutupi ekspresi gen lain yang bukan alelnya. Peristiwa ini menghasilkan rasio fenotipe F2 sebesar <b>12 : 3 : 1</b>.</p>
+        <p>Contohnya pada warna buah tanaman labu. Gen A dengan alel dominan menghambat pembentukan pigmen sehingga buah berwarna putih. Jika tidak ada alel dominan A, warna buah ditentukan gen B: kuning jika ada alel B dominan, hijau jika homozigot resesif bb (Singh, 2023).</p>
+        <h4>c. Epistasis Resesif Rangkap atau Gen Komplementer</h4>
+        <p>Epistasis resesif rangkap atau interaksi gen komplementer terjadi ketika dua gen dominan yang berbeda harus hadir bersama-sama agar suatu sifat muncul. Pola ini menghasilkan rasio fenotipe F2 sebesar <b>9 : 7</b>.</p>
+        <p>Sebagai contoh, pembentukan pigmen pada suatu tanaman memerlukan kerja sama dua gen, yaitu gen A dan gen B. Jika kedua gen memiliki alel dominan (A_B_), pigmen terbentuk. Jika salah satu gen tidak memiliki alel dominan (A_bb, aaB_, atau aabb), pigmen tidak terbentuk (Singh, 2023).</p>
+        <h4>d. Gen Dominan Rangkap</h4>
+        <p>Gen dominan rangkap merupakan interaksi ketika keberadaan alel dominan pada salah satu dari dua gen sudah cukup untuk menghasilkan fenotipe yang sama. Individu dengan genotipe A_B_, A_bb, atau aaB_ menunjukkan fenotipe yang sama, sedangkan aabb menunjukkan fenotipe berbeda. Pola ini menghasilkan rasio fenotipe F2 sebesar <b>15 : 1</b>.</p>
+        <p>Contohnya pada pewarisan warna biji gandum. Selama salah satu gen masih memiliki alel dominan yang berfungsi, warna biji tetap dapat terbentuk. Perbedaan fenotipe baru terlihat apabila kedua gen berada dalam keadaan homozigot resesif (Singh, 2023).</p>`,
+      ttsText:'Bagian F. Penyimpangan semu Hukum Mendel. Penyimpangan semu adalah pewarisan sifat yang menghasilkan perbandingan fenotipe berbeda dari rasio Mendel, karena interaksi gen. Epistasis adalah gen yang menutupi ekspresi gen lain. Epistasis resesif menghasilkan rasio sembilan banding tiga banding empat, contohnya warna bulu anjing Labrador. Epistasis dominan menghasilkan rasio dua belas banding tiga banding satu, contohnya warna buah labu. Gen komplementer menghasilkan rasio sembilan banding tujuh. Gen dominan rangkap menghasilkan rasio lima belas banding satu, contohnya warna biji gandum.' }
   ];
 
   function renderTab() {
@@ -885,8 +942,8 @@ function renderLibrary() {
         ${active.content}
         <div style="margin-top:20px;display:flex;gap:10px;flex-wrap:wrap;">
           <button class="btn btn-primary" onclick="goToPage('lab')">Coba Simulasi</button>
-          ${active.id === 'C' ? `<button class="btn btn-outline" onclick="startQuizLibMendel1()">Kuis Pemahaman</button>` : ''}
-          ${active.id === 'D' ? `<button class="btn btn-outline" onclick="startQuizLibMendel2()">Kuis Pemahaman</button>` : ''}
+          ${active.id === 'D' ? `<button class="btn btn-outline" onclick="startQuizLibMendel1()">Kuis Pemahaman</button>` : ''}
+          ${active.id === 'E' ? `<button class="btn btn-outline" onclick="startQuizLibMendel2()">Kuis Pemahaman</button>` : ''}
         </div>
       </div>`;
     updateTTSButtons();
