@@ -127,16 +127,24 @@ function goToPage(page) {
 function toggleSidebar() {
   const sb = document.querySelector('.sidebar');
   if (!sb) return;
-  sb.classList.toggle('open');
-  // Tutup sidebar kalau klik di luar area sidebar
-  if (sb.classList.contains('open')) {
+  const isOpen = sb.classList.contains('open');
+  if (isOpen) {
+    sb.classList.remove('open');
+    sb.style.transform = '';   // biarkan CSS bawaan mengatur (translateX(-100%) di layar kecil)
+  } else {
+    sb.classList.add('open');
+    sb.style.transform = 'translateX(0)';  // paksa muncul
+  }
+  // Tutup otomatis kalau klik di luar sidebar (kecuali tombol toggle)
+  if (!isOpen) {
     setTimeout(() => {
-      document.addEventListener('click', function closeOnClickOutside(ev) {
+      document.addEventListener('click', function close(ev) {
         if (!sb.contains(ev.target) && !ev.target.closest('.menu-toggle')) {
           sb.classList.remove('open');
-          document.removeEventListener('click', closeOnClickOutside);
+          sb.style.transform = '';
+          document.removeEventListener('click', close);
         }
-      });
+      }, { once: false });
     }, 100);
   }
 }
@@ -1358,18 +1366,25 @@ function renderEmptyPunnett(cfg, lvl) {
       <table class="mg-punnett-mini"><tr><th></th>${gM.map(g=>`<th>${g}</th>`).join('')}</tr>
       ${gF.map(f=>`<tr><th>${f}</th>${gM.map(()=>'<td class="blue">?</td>').join('')}</tr>`).join('')}</table></div></div>`;
   } else {
+    // Dihibrid: Punnett 4x4 dengan gamet dihibrid
     const gF = MissionGame.gametesDi(lvl.fatherGenotype);
     const gM = motherGen ? MissionGame.gametesDi(motherGen) : ['?','?','?','?'];
+    let rows = '';
+    for (let r = 0; r < gF.length; r++) {
+      rows += `<tr><th>${gF[r]}</th>`;
+      for (let c = 0; c < gM.length; c++) {
+        rows += `<td class="blue">?</td>`;
+      }
+      rows += '</tr>';
+    }
     wrap.innerHTML = `<div class="mg-punnett-3">
-      <div><div class="mg-punnett-label">Sifat 1 (F/f)</div>
-        <table class="mg-punnett-mini"><tr><th></th>${gM.map(g=>`<th>${g[0]}</th>`).join('')}</tr>
-        ${gF.map(f=>`<tr><th>${f[0]}</th>${gM.map(()=>'<td class="blue">?</td>').join('')}</tr>`).join('')}</table></div>
-      <div><div class="mg-punnett-label">Sifat 2 (H/h)</div>
-        <table class="mg-punnett-mini"><tr><th></th>${gM.map(g=>`<th>${g[1]}</th>`).join('')}</tr>
-        ${gF.map(f=>`<tr><th>${f[1]}</th>${gM.map(()=>'<td class="green">?</td>').join('')}</tr>`).join('')}</table></div>
-      <div><div class="mg-punnett-label">Genotipe</div>
-        <table class="mg-punnett-mini"><tr><th></th><th>?</th><th>?</th><th>?</th><th>?</th></tr>
-        ${[0,1,2,3].map(()=>`<tr><th>?</th>${[0,1,2,3].map(()=>'<td class="pink">?</td>').join('')}</tr>`).join('')}</table></div>
+      <div>
+        <div class="mg-punnett-label">Punnett Square 4×4 (Dihibrid)</div>
+        <table class="mg-punnett-mini">
+          <tr><th>👨\\👩</th>${gM.map(g=>`<th>${g}</th>`).join('')}</tr>
+          ${rows}
+        </table>
+      </div>
     </div>`;
   }
 }
